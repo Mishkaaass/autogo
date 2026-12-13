@@ -33,7 +33,7 @@ export function OrderCard({order:o,role,mutate,refresh,acceptDisabled=false}:{or
   {tracking&&!(provider&&o.status==='in_service')&&<TrackingMap order={o} role={role}/>}
   {tracking&&!provider&&<ContactActions order={o} role={role}/>}
   {provider&&tracking&&o.status!=='in_service'&&<PartnerNavigation order={o}/>} 
-  {matching&&<MatchingSearch order={o}/>}
+  {matching&&<MatchingSearch order={o} now={now}/>}
   {role==='customer'&&o.status==='completed'&&<div className="visit-complete"><span className="offer-icon"><Icon name="check" size={30}/></span><h2>Your car is ready</h2><p>Thanks for booking with AutoGo.</p></div>}
   {demo&&role==='admin'&&<div className="inline-info">Simulated visit · {headings[o.status]} · not a real location report.</div>}
   {available?<OfferSummary order={o}/>:provider&&tracking&&o.status!=='in_service'?<AssignedDetails order={o}/>:provider&&!tracking&&o.provider_net_cents!=null&&o.status!=='cancelled'&&<div className="partner-job-money"><span>{o.payment_status==='captured'?'Earned after fees (test)':o.payment_status==='legacy'?'Booking value':'You earn after fees (test)'}</span><b>{money(o.provider_net_cents)}</b></div>}
