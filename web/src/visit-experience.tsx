@@ -6,13 +6,13 @@ import {Icon,errorText} from './ui';
 import {jpeg} from './commerce';
 export function MatchingSearch({order:o}:{order:Order}){
  const destination:Pin=typeof o.lng==='number'&&typeof o.lat==='number'?[o.lng,o.lat]:(AREAS[o.area]??AREAS['Tel Aviv demo']);
- return <section className="match-experience matching-v2" aria-label="Finding a service partner">
-  <header className="match-top" role="status"><span className="match-live"><i/> REQUEST RECEIVED</span><h2>Finding your AutoGo partner</h2><p>We're waiting for a service partner to accept your booking in {o.area.replace(' demo','')}.</p></header>
+ return <section className="match-experience matching-v2 matching-v3" aria-label="Finding a service partner">
+  <header className="match-top" role="status"><span className="match-live"><i/> BOOKING CONFIRMED</span><h2>Finding a nearby service partner</h2><p>Searching for a match in {o.area.replace(' demo','')}.</p></header>
+  <div className="match-dispatch-card"><div className="match-search-orbit" aria-hidden="true"><i/><i/><i/><span className="match-sweep"/><span className="match-search-core"><Icon name="pin" size={25}/></span></div><div><span className="match-dispatch-kicker">MATCHING IN PROGRESS</span><b>Waiting for a partner to accept</b><p>Your request is available to approved partners. We'll take you to live tracking as soon as someone accepts.</p></div></div>
   <div className="match-map-wrap"><StreetMap destination={destination} approximate={!o.pin_confirmed} cityPreview={AREAS[o.area]} searching/></div>
-  <div className="match-status-card"><span className="match-spinner" aria-hidden="true"/><div><b>Waiting for acceptance</b><small>We'll update this screen automatically when your partner accepts.</small></div></div>
   <div className="match-booking-summary"><span className="match-summary-icon"><Icon name="car" size={22}/></span><div><small>YOUR BOOKING</small><b>{o.service_name}</b><span>{o.address??o.area.replace(' demo','')}</span></div></div>
   <div className="match-progress"><span className="done"><Icon name="check" size={14}/> Booked</span><span className="current">Matching</span><span>On the way</span></div>
-  <small className="radar-disclaimer">The map shows your service location, not the positions of unassigned partners.</small>
+  <small className="radar-disclaimer">Search animation indicates a pending request, not live positions of unassigned partners.</small>
  </section>;
 }
 export function JobWork({order:o,busy,action}:{order:Order;busy:boolean;action:(path:string,data:unknown)=>Promise<boolean>}){
