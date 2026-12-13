@@ -33,7 +33,9 @@ Car owners should not need to coordinate several workshops, travel across town o
 
 I built AutoGo to explore what it takes to connect a real product experience to a dependable software platform. The challenge is not just displaying a booking form: it is making pricing, assignment, location privacy, payment state, concurrent updates, event delivery, recovery and operational visibility work together without losing the integrity of the booking.
 
-<img src="docs/media/drive.gif" width="100%" alt="Animated service journey: book, dispatch, track and complete" />
+<div align="center">
+  <img src="docs/media/drive.gif" width="553" alt="Illustrated AutoGo walkthrough: browse, select services, book, accept, track and complete" />
+</div>
 
 <div align="center">
   <img src="docs/media/journey.gif" width="54%" alt="Animated illustrative walkthrough of the customer and provider journey" />
@@ -239,7 +241,7 @@ Use your isolated synthetic demo only. The automated tests below exercise the se
 
 <div align="center">
   <img src="docs/media/architecture.jpg" width="100%" alt="Illustrated overview of the application, database, event processing, routing and observability" />
-  <p><em>Conceptual overview. The exact service and event boundaries are shown in the diagram below.</em></p>
+  <p><em>Illustrative product and platform overview. The relay publishes transactional outbox events to Kafka; audit and analytics consume them. The exact architecture is shown below. AutoGo is a local evaluation product, not a production service.</em></p>
 </div>
 
 The application is a modular NestJS backend with a React PWA and an optional event-processing and operations platform — not a collection of independently deployed business microservices. PostgreSQL is the transactional source of truth. Kafka is an asynchronous transport for persisted booking events, not the authority for pricing or order state.
