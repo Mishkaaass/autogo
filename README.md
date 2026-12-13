@@ -239,9 +239,9 @@ For the complete experience, keep two independent browser profiles open — not 
 3. **Partner:** sign in as `provider@autogo.test`, review the incoming job offer and accept it. In the seeded immediate demo, an automatic journey begins; the customer sees the assigned partner and status updates.
 4. For the current seeded demo, allow approximately 60 seconds for automatic arrival. The optional private router uses road geometry; without it the app may display an explicitly illustrative path or no route rather than inventing live GPS. In manual visits, the partner uses **Start driving** and **I've arrived**.
 5. **At the car:** upload a synthetic JPEG for the before photo, explicitly start the work, finish it, upload the after photo and complete the visit. Refresh between steps to confirm that state persists. Use test images without people, plates or personal data.
-6. **Customer:** inspect the completed booking, simulated receipt and service rating. **Admin:** inspect the order and operational event history. Open a test support case and resolve it through the admin support view.
+6. **Customer:** inspect the before/after photos, download the test receipt PDF and leave a service rating. **Partner:** open the completed job, download the service report PDF and saved photos. **Admin:** inspect the order and operational event history. Open a test support case and resolve it through the admin support view.
 
-Expected result: one assigned partner, consistent status across the views, persisted photo/work evidence, a server-calculated receipt and no real charge.
+Expected result: one assigned partner, consistent status across the views, persisted photo/work evidence, a downloadable PDF based on server-calculated amounts, and no real charge. PDFs are locally rendered one-page test documents, not tax invoices. The simulated vehicle follows the private OSRM road geometry only when the router is enabled and returns a valid path; otherwise the UI shows a stationary countdown instead of an invented drive. The road endpoint and the exact customer pin may differ.
 
 ### Scenario 2 — Explore correctness, not just the happy path
 

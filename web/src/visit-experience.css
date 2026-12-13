@@ -59,3 +59,17 @@
 .matching-v2 .radar-disclaimer{text-align:left;padding:0 3px}
 @media(max-width:520px){.matching-v2 .match-top{padding:9px 2px 4px}.matching-v2 .match-map-wrap .ag-live-map{height:300px;min-height:300px}.match-status-card,.match-booking-summary{padding:12px}}
 @media(prefers-reduced-motion:reduce){.match-spinner{animation:none}}
+
+/* Completed visit: evidence and downloads are visible without opening details. */
+.completed-summary{display:grid;gap:14px;border:1px solid #dbe7e2;border-radius:18px;padding:17px;background:#fff;margin:12px 0;color:#193b36}
+.completed-summary-head h3{font-size:23px;letter-spacing:-.035em;margin:4px 0}
+.completed-summary-head p{font-size:13px;color:#62767b;margin:3px 0}
+.receipt-lines{display:grid;gap:10px;border:1px solid #e4ebea;background:#fafcfb;border-radius:12px;padding:12px}
+.receipt-lines .commerce-line{gap:10px;align-items:baseline}
+.receipt-total{border-top:1px solid #d8e7e1;padding-top:12px;font-size:16px;color:#146e58}
+.completed-summary .evidence-tile{border-radius:12px;padding:10px;min-width:0}
+.completed-summary .evidence-tile a:first-of-type{display:block;min-width:0}
+.completed-summary .evidence-tile img{display:block;object-fit:contain;background:#edf1f1;border-radius:9px}
+.completed-summary .evidence-download{width:100%;justify-content:center;text-decoration:none;min-height:38px;font-size:12px;padding:7px}
+.completed-summary .receipt-download{width:100%;justify-content:center;min-height:48px}
+@media(max-width:420px){.completed-summary{padding:12px}.completed-summary .evidence-grid{gap:6px}.completed-summary .evidence-tile{padding:6px}.completed-summary .evidence-download{font-size:11px}}

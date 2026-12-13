@@ -42,6 +42,7 @@ jobs:
         run: |
           python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
           python3 scripts/test-security-tools.py
+          python3 scripts/prepare-catalogs.py --self-test
           AUTOGO_CI_STEP
       - name: Event contract
         run: |

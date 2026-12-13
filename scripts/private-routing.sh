@@ -10,7 +10,7 @@ reviewed='ghcr.io/project-osrm/osrm-backend@sha256:e1929ae2818226284d7ef00732909
 # A digest-pinned prepared dataset is reused. Never overwrite a live dataset.
 mkdir -p -m 700 "$state"
 case "${1:-}" in
- up)
+ up|prepare)
   command -v curl >/dev/null; command -v flock >/dev/null
   exec 8>"$state/.lock"; flock -n 8 || { echo 'Another routing preparation is running.' >&2; exit 1; }
   if [[ ! -s "$state/current" ]]; then
@@ -54,8 +54,13 @@ case "${1:-}" in
   fi
   ;;
  status|down) ;;
- *) echo 'Usage: scripts/private-routing.sh up|status|down'; exit 2;;
+ *) echo 'Usage: scripts/private-routing.sh prepare|up|status|down'; exit 2;;
 esac
+if [[ "${1}" == prepare ]]; then
+  data=$(<"$state/current")
+  [[ "$data" =~ ^data-[A-Za-z0-9]+$ && -s "$state/$data/region.osrm.partition" && -s "$state/$data/region.osm.pbf" && $(<"$state/$data/image.digest") == "$reviewed" ]] || { echo 'Incomplete or incompatible routing graph.' >&2; exit 1; }
+  echo 'PASS: compatible private routing graph prepared; no application services changed.'; exit 0
+fi
 if [[ "${1}" == down ]]; then
   # Base composition removes only the routing flag; retain database and observability services.
   "${DOCKER[@]}" compose up -d --no-build --no-deps --force-recreate --wait --wait-timeout 120 api
