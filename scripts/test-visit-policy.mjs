@@ -42,3 +42,34 @@ test('checkout exposes explicit model select and pin selection, maps use dedicat
  const map=readFileSync(new URL('../web/src/map.tsx',import.meta.url),'utf8');
  assert.match(checkout,/Car model<select/);assert.match(checkout,/Choose exact point on map/);assert.match(map,/className="ag-map-recenter"/);assert.doesNotMatch(map,/>Recenter</);
 });
+
+test('checkout omits early exact-location sharing and preserves explicit pin selection',()=>{
+ const checkout=readFileSync(new URL('../web/src/checkout.tsx',import.meta.url),'utf8');
+ assert.doesNotMatch(checkout,/shareAddress|Share my exact address|share_pin:true/);
+ assert.match(checkout,/share_address:false/);
+ assert.match(checkout,/Choose exact point on map/);
+});
+test('matching shows an animated search state without imaginary partner markers',()=>{
+ const search=readFileSync(new URL('../web/src/visit-experience.tsx',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../web/src/visit-experience.css',import.meta.url),'utf8');
+ assert.match(search,/className="match-search-orbit"/);
+ assert.match(search,/not live positions of unassigned partners/);
+ assert.match(css,/animation:match-orbit-wave/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+});
+test('customer alerts remain in inbox; one on-demand chat lives inside booking details',()=>{
+ const store=readFileSync(new URL('../web/src/storefront.tsx',import.meta.url),'utf8');
+ const chat=readFileSync(new URL('../web/src/platform.tsx',import.meta.url),'utf8');
+ const card=readFileSync(new URL('../web/src/order-card.tsx',import.meta.url),'utf8');
+ assert.match(store,/<Inbox onOpen=\{openOrder\} browserAlerts=\{false\}/);
+ assert.match(chat,/if\(browserAlerts&&seen\.current&&notifying\.current/);
+ assert.doesNotMatch(chat,/Message partner/);
+ assert.equal((card.match(/<OrderChat /g)||[]).length,1);
+ assert.ok(card.indexOf('<OrderChat ')>card.indexOf('<details className="guided-details"'));
+});
+test('earnings separates captured net from pending and has selectable periods',()=>{
+ const s=readFileSync(new URL('../web/src/operations.tsx',import.meta.url),'utf8');
+ assert.match(s,/aria-label="Earnings period"/);assert.match(s,/money\(amounts\[period\]\)/);
+ assert.match(s,/money\(s\.pending_cents\)/);assert.match(s,/money\(s\.fees_cents\)/);
+ assert.match(s,/money\(s\.lifetime_cents\)/);assert.match(s,/No real funds or payouts/);
+});

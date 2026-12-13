@@ -31,7 +31,6 @@ export function OrderCard({order:o,role,mutate,refresh,acceptDisabled=false}:{or
   {tracking&&!(provider&&o.status==='in_service')&&<TrackingMap order={o} role={role}/>}
   {tracking&&!provider&&<ContactActions order={o} role={role}/>}
   {provider&&tracking&&o.status!=='in_service'&&<PartnerNavigation order={o}/>} 
-  {canChat&&!provider&&<OrderChat key={o.id} order={o} role={role}/>}
   {role==='customer'&&o.status==='requested'&&!upcoming&&<MatchingSearch order={o}/>}
   {role==='customer'&&o.status==='completed'&&<div className="visit-complete"><span className="offer-icon"><Icon name="check" size={30}/></span><h2>Your car is ready</h2><p>Thanks for booking with AutoGo.</p></div>}
   {demo&&role==='admin'&&<div className="inline-info">Simulated visit · {headings[o.status]} · not a real location report.</div>}
@@ -55,7 +54,8 @@ export function OrderCard({order:o,role,mutate,refresh,acceptDisabled=false}:{or
    {!!o.items?.length&&<div className="order-items">{o.items.map(i=><div key={i.service_id}><span>{i.name}</span><b>{money(i.price_cents)}</b></div>)}{!!o.discount_cents&&<div className="saving"><span>Discount {o.coupon_code}</span><b>−{money(o.discount_cents)}</b></div>}</div>}
    {(o.vehicle||o.service_notes)&&<div className="job-instructions">{o.vehicle&&<p><b>Vehicle:</b> {o.vehicle}</p>}{o.service_notes&&<p><b>Access notes:</b> {o.service_notes}</p>}</div>}
    {!available&&o.status!=='completed'&&<CommercePanel order={o} role={role}/>}
-   {provider&&tracking&&<><ContactActions order={o} role={role} showNavigation={false}/><OrderChat key={o.id} order={o} role={role}/></>}
+   {provider&&tracking&&<ContactActions order={o} role={role} showNavigation={false}/>}
+   {canChat&&<OrderChat key={o.id} order={o} role={role}/>}
    {!available&&!tracking&&o.status!=='cancelled'&&<Progress status={o.status}/>}
    {!available&&<button type="button" className="button text-button" onClick={()=>void history()}><Icon name="clock" size={17}/>{events?'Hide timeline':'View timeline'}</button>}
    {historyError&&<p className="notice error">{historyError}</p>}{events&&<ol className="timeline">{events.map((e,i)=><li key={i}><b>{labels[e.to_status]}{e.demo_generated?' · automated demo':''}</b><small>{new Date(e.created_at).toLocaleString()}</small></li>)}</ol>}
