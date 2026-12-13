@@ -37,6 +37,13 @@ Car owners should not need to coordinate several workshops, travel across town o
 
 I built AutoGo to explore what it takes to connect a real product experience to a dependable software platform. The challenge is not just displaying a booking form: it is making pricing, assignment, location privacy, payment state, concurrent updates, event delivery, recovery and operational visibility work together without losing the integrity of the booking.
 
+### How AutoGo works
+
+<div align="center">
+  <a href="docs/media/architecture.jpg"><img src="docs/media/architecture.jpg" width="100%" alt="AutoGo architecture: customer experience, application core, data and events, platform and operations" /></a>
+  <p><em>Illustrative platform overview. The relay publishes transactional outbox events to Kafka; audit and analytics consume them. See the <a href="#system-architecture">exact system architecture</a> below. AutoGo is a local evaluation product, not a production service.</em></p>
+</div>
+
 <div align="center">
   <img src="docs/media/hero.jpg" alt="AutoGo product concept: a desktop marketplace, mobile partner tracking and connected services" width="100%" />
 </div>
@@ -45,13 +52,6 @@ I built AutoGo to explore what it takes to connect a real product experience to 
   <img src="docs/media/journey.gif" width="54%" alt="Animated illustrative walkthrough of the customer and provider journey" />
   <img src="docs/media/ambient.gif" width="40%" alt="Animated AutoGo product illustration with glowing route and event flow" />
   <p><em>Illustrative product animations, not screen recordings. Visual details, times and prices in the artwork are illustrative; the runnable app is the source of truth.</em></p>
-</div>
-
-### How AutoGo works
-
-<div align="center">
-  <a href="docs/media/architecture.jpg"><img src="docs/media/architecture.jpg" width="100%" alt="AutoGo architecture: customer experience, application core, data and events, platform and operations" /></a>
-  <p><em>Illustrative platform overview. The relay publishes transactional outbox events to Kafka; audit and analytics consume them. See the <a href="#system-architecture">exact system architecture</a> below. AutoGo is a local evaluation product, not a production service.</em></p>
 </div>
 
 ### Three experiences. One booking lifecycle.
