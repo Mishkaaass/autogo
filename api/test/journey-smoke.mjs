@@ -22,7 +22,7 @@ try{
  await request(`/orders/${id}/events`,p2,undefined,404);
  let last=first,moved=false;const deadline=Date.now()+72000;
  while(Date.now()<deadline){await sleep(2500);last=(await request('/orders',c)).data.find(o=>o.id===id);if(last.status==='in_service')break;assert.equal(last.status,'en_route');if(last.demo_distance_m<first.demo_distance_m&&(last.provider_lat!==first.provider_lat||last.provider_lng!==first.provider_lng))moved=true;assert.ok(last.demo_eta_seconds<=first.demo_eta_seconds);}
- assert.ok(moved,'Server must publish movement before arrival');assert.equal(last.status,'in_service','Server must arrive without a browser');assert.ok(last.service_started_at);assert.ok(Date.parse(last.service_started_at)-Date.parse(first.demo_started_at)>=60000);
+ if(first.demo_road)assert.ok(moved,'Server must publish movement along a road before arrival');else{assert.equal(first.demo_distance_m,0,'Missing road graph must not invent movement');assert.equal(moved,false);}assert.equal(last.status,'in_service','Server must arrive without a browser');assert.ok(last.service_started_at);assert.ok(Date.parse(last.service_started_at)-Date.parse(first.demo_started_at)>=60000);
  const events=(await request(`/orders/${id}/events`,c)).data;assert.equal(events.filter(e=>e.to_status==='in_service'&&e.demo_generated).length,1);assert.ok((await request('/inbox',c)).data.some(n=>n.order_id===id&&n.title.startsWith('Demo: partner arrived')));
  await request(`/orders/${id}/status`,p,{status:'completed'},409);
  const jpeg=(await sharp({create:{width:16,height:16,channels:3,background:'#345678'}}).jpeg().toBuffer()).toString('base64');

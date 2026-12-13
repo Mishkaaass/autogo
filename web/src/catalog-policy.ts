@@ -78,3 +78,12 @@ export async function loadVehicleCatalog(signal:AbortSignal):Promise<VehicleCata
  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid vehicle catalog');
  return value as VehicleCatalog;
 }
+
+export function streetOptions(rows:AddressRow[],area:string,input:string):string[]{
+ const q=normalizeStreet(input);if(q.length<2)return [];
+ return [...new Set(rows.filter(row=>row[0]===area&&typeof row[1]==='string'&&row[1].includes(q)).map(row=>row[1]))].sort((a,b)=>Number(!a.startsWith(q))-Number(!b.startsWith(q))||a.localeCompare(b)).slice(0,35);
+}
+export function houseOptions(rows:AddressRow[],area:string,street:string):string[]{
+ const q=normalizeStreet(street);if(!q)return [];
+ return [...new Set(rows.filter(row=>row[0]===area&&row[1]===q).map(row=>row[2]))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).slice(0,300);
+}

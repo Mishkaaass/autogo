@@ -202,14 +202,14 @@ curl --fail http://localhost:8080/api/health
 
 ### Optional offline address and vehicle-model catalogs
 
-The checkout can locate a uniquely mapped building using locally prepared public data, then lets the customer adjust the parking pin. Typed addresses never go to a third-party geocoder. Coverage is limited to mapped, city-tagged addresses within the three existing demo areas; missing or ambiguous matches require manual pin placement. Street tiles remain subject to the existing consent preference.
+The checkout can locate a uniquely mapped building using locally prepared public data, then lets the customer adjust the parking pin. Typed addresses never go to a third-party geocoder. Coverage is limited to mapped addresses with an explicit city or verified OSM municipal boundary within the three existing demo areas; missing or ambiguous matches require manual pin placement. The checkout offers street/building suggestions, a model dropdown, and an explicit exact-pin selection mode. Street tiles remain subject to the existing consent preference.
 
 ```bash
 sudo apt install -y osmium-tool
-python3 scripts/prepare-catalogs.py --only addresses
+python3 scripts/prepare-catalogs.py --only both
 ```
 
-The OSM extract is cached locally. An existing extract can be supplied via `--osm-pbf /path/to/extract.osm.pbf`. To expand the built-in model suggestions, supply a public aggregate make/model CSV (not individual vehicle registrations): `python3 scripts/prepare-catalogs.py --only vehicles --vehicles-csv /path/to/models.csv`. Rebuild the web image after generating catalogs. These files are ignored by Git. On macOS install osmium-tool with Homebrew; on Windows use Ubuntu under WSL. Address source: [OpenStreetMap contributors (ODbL)](https://www.openstreetmap.org/copyright). Exact location before acceptance is shared only with explicit customer consent (the existing fictional demo preview remains available); otherwise the provider receives an approximate preview and the assigned partner receives the pin when needed. Waze and Google Maps are visible on the active job card.
+The OSM extract is cached locally. An existing extract can be supplied via `--osm-pbf /path/to/extract.osm.pbf`. The setup attempts to fetch the official [aggregate Israeli vehicle-model catalog](https://data.gov.il/he/datasets/ministry_of_transport/degem-rechev-wltp/5e87a7a1-2f6f-41c1-8aec-7216d52a6cf6), not individual registrations. If the download fails, common models and manual entry remain; retry or supply the official CSV: `python3 scripts/prepare-catalogs.py --only vehicles --vehicles-csv /path/to/models.csv`. Rebuild the web image after generating catalogs. These files are ignored by Git. On macOS install osmium-tool with Homebrew; on Windows use Ubuntu under WSL. Address source: [OpenStreetMap contributors (ODbL)](https://www.openstreetmap.org/copyright). Exact location before acceptance is shared only with explicit customer consent (the existing fictional demo preview remains available); otherwise the provider receives an approximate preview and the assigned partner receives the pin when needed. Waze and Google Maps are visible on the active job card.
 
 ### Demo accounts
 
@@ -239,9 +239,9 @@ For the complete experience, keep two independent browser profiles open — not 
 3. **Partner:** sign in as `provider@autogo.test`, review the incoming job offer and accept it. In the seeded immediate demo, an automatic journey begins; the customer sees the assigned partner and status updates.
 4. For the current seeded demo, allow approximately 60 seconds for automatic arrival. The optional private router uses road geometry; without it the app may display an explicitly illustrative path or no route rather than inventing live GPS. In manual visits, the partner uses **Start driving** and **I've arrived**.
 5. **At the car:** upload a synthetic JPEG for the before photo, explicitly start the work, finish it, upload the after photo and complete the visit. Refresh between steps to confirm that state persists. Use test images without people, plates or personal data.
-6. **Customer:** inspect the completed booking, simulated receipt and service rating. **Admin:** inspect the order and operational event history. Open a test support case and resolve it through the admin support view.
+6. **Customer:** inspect the before/after photos, download the test receipt PDF and leave a service rating. **Partner:** open the completed job, download the service report PDF and saved photos. **Admin:** inspect the order and operational event history. Open a test support case and resolve it through the admin support view.
 
-Expected result: one assigned partner, consistent status across the views, persisted photo/work evidence, a server-calculated receipt and no real charge.
+Expected result: one assigned partner, consistent status across the views, persisted photo/work evidence, a downloadable PDF based on server-calculated amounts, and no real charge. PDFs are locally rendered one-page test documents, not tax invoices. The simulated vehicle follows the private OSRM road geometry only when the router is enabled and returns a valid path; otherwise the UI shows a stationary countdown instead of an invented drive. The road endpoint and the exact customer pin may differ.
 
 ### Scenario 2 — Explore correctness, not just the happy path
 
