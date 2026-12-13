@@ -73,3 +73,18 @@ test('earnings separates captured net from pending and has selectable periods',(
  assert.match(s,/money\(s\.pending_cents\)/);assert.match(s,/money\(s\.fees_cents\)/);
  assert.match(s,/money\(s\.lifetime_cents\)/);assert.match(s,/No real funds or payouts/);
 });
+
+test('dispatch uses confirmed server receipt and real booking state, not timed fake assignment',()=>{
+ const store=readFileSync(new URL('../web/src/storefront.tsx',import.meta.url),'utf8');
+ const view=readFileSync(new URL('../web/src/visit-experience.tsx',import.meta.url),'utf8');
+ const card=readFileSync(new URL('../web/src/order-card.tsx',import.meta.url),'utf8');
+ const map=readFileSync(new URL('../web/src/map.tsx',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../web/src/visit-experience.css',import.meta.url),'utf8');
+ assert.match(store,/function booked\(id:string\)\{receivedBooking\.current=id/);
+ assert.match(store,/receivedBooking\.current===orderId\?<BookingReceived/);
+ assert.match(card,/const matching=role==='customer'&&o\.status==='requested'&&!upcoming/);
+ assert.match(card,/\['accepted','en_route'\]\.includes\(o\.status\)&&<PartnerMatched/);
+ assert.match(view,/className="dispatch-matched"/);assert.match(view,/requestAge\(o\.created_at,now\)/);
+ assert.match(map,/radar\.className='ag-dispatch-radar'/);assert.match(css,/\.searching-marker \.ag-dispatch-radar/);
+ assert.match(css,/animation:ag-spin 3\.8s/);assert.match(css,/prefers-reduced-motion:reduce/);
+});
