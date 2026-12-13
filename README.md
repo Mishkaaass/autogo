@@ -202,14 +202,14 @@ curl --fail http://localhost:8080/api/health
 
 ### Optional offline address and vehicle-model catalogs
 
-The checkout can locate a uniquely mapped building using locally prepared public data, then lets the customer adjust the parking pin. Typed addresses never go to a third-party geocoder. Coverage is limited to mapped, city-tagged addresses within the three existing demo areas; missing or ambiguous matches require manual pin placement. Street tiles remain subject to the existing consent preference.
+The checkout can locate a uniquely mapped building using locally prepared public data, then lets the customer adjust the parking pin. Typed addresses never go to a third-party geocoder. Coverage is limited to mapped addresses with an explicit city or verified OSM municipal boundary within the three existing demo areas; missing or ambiguous matches require manual pin placement. The checkout offers street/building suggestions, a model dropdown, and an explicit exact-pin selection mode. Street tiles remain subject to the existing consent preference.
 
 ```bash
 sudo apt install -y osmium-tool
-python3 scripts/prepare-catalogs.py --only addresses
+python3 scripts/prepare-catalogs.py --only both
 ```
 
-The OSM extract is cached locally. An existing extract can be supplied via `--osm-pbf /path/to/extract.osm.pbf`. To expand the built-in model suggestions, supply a public aggregate make/model CSV (not individual vehicle registrations): `python3 scripts/prepare-catalogs.py --only vehicles --vehicles-csv /path/to/models.csv`. Rebuild the web image after generating catalogs. These files are ignored by Git. On macOS install osmium-tool with Homebrew; on Windows use Ubuntu under WSL. Address source: [OpenStreetMap contributors (ODbL)](https://www.openstreetmap.org/copyright). Exact location before acceptance is shared only with explicit customer consent (the existing fictional demo preview remains available); otherwise the provider receives an approximate preview and the assigned partner receives the pin when needed. Waze and Google Maps are visible on the active job card.
+The OSM extract is cached locally. An existing extract can be supplied via `--osm-pbf /path/to/extract.osm.pbf`. The setup attempts to fetch the official [aggregate Israeli vehicle-model catalog](https://data.gov.il/he/datasets/ministry_of_transport/degem-rechev-wltp/5e87a7a1-2f6f-41c1-8aec-7216d52a6cf6), not individual registrations. If the download fails, common models and manual entry remain; retry or supply the official CSV: `python3 scripts/prepare-catalogs.py --only vehicles --vehicles-csv /path/to/models.csv`. Rebuild the web image after generating catalogs. These files are ignored by Git. On macOS install osmium-tool with Homebrew; on Windows use Ubuntu under WSL. Address source: [OpenStreetMap contributors (ODbL)](https://www.openstreetmap.org/copyright). Exact location before acceptance is shared only with explicit customer consent (the existing fictional demo preview remains available); otherwise the provider receives an approximate preview and the assigned partner receives the pin when needed. Waze and Google Maps are visible on the active job card.
 
 ### Demo accounts
 

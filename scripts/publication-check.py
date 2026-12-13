@@ -236,6 +236,7 @@ ALLOWED=set([
   "web/src/platform.tsx",
   "web/src/product.css",
   "web/src/route.ts",
+  "web/src/receipt-pdf.ts",
   "web/src/service-tools.css",
   "web/src/service-tools.tsx",
   "web/src/storefront.tsx",

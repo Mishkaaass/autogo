@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {api} from './api';
 import type {Order,User} from './api';
+import {createReceiptPdf} from './receipt-pdf';
+import type {ReceiptData} from './receipt-pdf';
 const money=(c:number)=>new Intl.NumberFormat('en-IL',{style:'currency',currency:'ILS'}).format(c/100);
 const payLabels:Record<string,string>={authorized:'Test payment authorized',captured:'Test payment captured',voided:'Test authorization released',legacy:'Previous demo booking'};
 // Decode and redraw, discarding original image metadata. Limit browser memory and upload size.
@@ -15,12 +17,21 @@ export async function jpeg(file:File){
 }
 export function CommercePanel({order:o,role}:{order:Order;role:User['role']}){
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
-  const [show,setShow]=useState(false);
+  const [show,setShow]=useState(o.status==='completed');
   async function receipt(){setBusy(true);setError('');try{
-    const r=await api<{reference:string;order_id:string;service_name:string;amount_cents:number;subtotal_cents?:number;discount_cents?:number;coupon_code?:string|null;settled_at:string}>(`/orders/${o.id}/receipt`);
-    const content=['AUTOGO / TEST RECEIPT','SIMULATION ONLY — NOT A TAX INVOICE','No real payment was processed.','',`Reference: ${r.reference}`,`Order: ${r.order_id}`,`Service: ${r.service_name}`,`Subtotal: ${money(r.subtotal_cents??r.amount_cents)}`,`Discount: ${money(r.discount_cents??0)} ${r.coupon_code??''}`,`Amount: ${money(r.amount_cents)}`,`Captured: ${new Date(r.settled_at).toISOString()}`].join('\n');
-    const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`autogo-test-receipt-${o.id.slice(0,8)}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }catch(e){setError(e instanceof Error?e.message:'Receipt unavailable');}finally{setBusy(false);}}
-  const evidence=role!=='admin'&&['in_service','completed'].includes(o.status);
-  return <section className="commerce-panel"><div className="commerce-head"><span className="eyebrow">PAYMENT / TEST MODE</span><span className={`pay-tag ${o.payment_status??'legacy'}`}>{payLabels[o.payment_status??'legacy']}</span></div>{role==='provider'&&o.provider_net_cents!=null&&o.payment_status!=='legacy'&&<div className="commerce-line"><span>{o.payment_status==='captured'?'Recorded partner earnings':'Estimated partner earnings'}</span><b>{money(o.provider_net_cents)}</b></div>}{role==='admin'&&o.fee_cents!=null&&o.payment_status!=='legacy'&&<div className="commerce-line"><span>Platform fee (test)</span><b>{money(o.fee_cents)}</b></div>}{o.payment_status==='captured'&&role!=='provider'&&<button type="button" className="button outline" disabled={busy} onClick={()=>void receipt()}>Download test receipt</button>}{evidence&&<div className="evidence"><div className="commerce-line"><b>Service evidence</b><button className="button text-button" type="button" onClick={()=>setShow(v=>!v)}>{show?'Hide photos':'View photos'} ({Number(!!o.has_before)+Number(!!o.has_after)}/2)</button></div>{show&&<div className="evidence-grid">{(['before','after'] as const).map(kind=>{const exists=kind==='before'?o.has_before:o.has_after;return <div className="evidence-tile" key={kind}><b>{kind==='before'?'Before service':'After service'}</b>{exists?<img src={`/api/orders/${o.id}/photos/${kind}?v=${encodeURIComponent((kind==='before'?o.before_at:o.after_at)??'')}`} alt={`${kind} service evidence`} loading="lazy"/>:<div className="photo-placeholder">No photo yet</div>}</div>})}</div>}</div>}{error&&<p role="alert" className="notice error">{error}</p>}</section>;
+    const receiptData=role==='provider'?undefined:await api<ReceiptData>(`/orders/${o.id}/receipt`);
+    const blob=await createReceiptPdf(o,role,receiptData);
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`autogo-${role==='provider'?'service-report':'test-receipt'}-${o.id.slice(0,8)}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch(e){setError(e instanceof Error?e.message:'PDF unavailable. Please try again.');}finally{setBusy(false);}}
+  const evidence=role!=='admin'&&['in_service','completed'].includes(o.status),completed=o.status==='completed';
+  return <section className={`commerce-panel ${completed?'completed-summary':''}`}>
+    {completed&&<header className="completed-summary-head"><span className="offer-eyebrow">VISIT COMPLETE</span><h3>Service summary</h3><p>Review the completed service, photos and payment record.</p></header>}
+    <div className="commerce-head"><span className="eyebrow">PAYMENT / TEST MODE</span><span className={`pay-tag ${o.payment_status??'legacy'}`}>{payLabels[o.payment_status??'legacy']}</span></div>
+    {completed&&<div className="receipt-lines">{(o.items?.length?o.items:[{service_id:o.service_id,name:o.service_name,price_cents:o.price_cents}]).map(i=><div className="commerce-line" key={i.service_id}><span>{i.name}</span><b>{money(i.price_cents)}</b></div>)}{!!o.discount_cents&&<div className="commerce-line"><span>Discount {o.coupon_code??''}</span><b>−{money(o.discount_cents)}</b></div>}<div className="commerce-line receipt-total"><span>Customer total (test)</span><b>{money(o.price_cents)}</b></div></div>}
+    {role==='provider'&&o.provider_net_cents!=null&&o.payment_status!=='legacy'&&<div className="commerce-line"><span>{o.payment_status==='captured'?'Recorded partner earnings':'Estimated partner earnings'}</span><b>{money(o.provider_net_cents)}</b></div>}
+    {role==='admin'&&o.fee_cents!=null&&o.payment_status!=='legacy'&&<div className="commerce-line"><span>Platform fee (test)</span><b>{money(o.fee_cents)}</b></div>}
+    {evidence&&<div className="evidence"><div className="commerce-line"><b>Before &amp; after</b><button className="button text-button" type="button" onClick={()=>setShow(v=>!v)}>{show?'Hide photos':'View photos'} ({Number(!!o.has_before)+Number(!!o.has_after)}/2)</button></div>{show&&<div className="evidence-grid">{(['before','after'] as const).map(kind=>{const exists=kind==='before'?o.has_before:o.has_after;const src=`/api/orders/${o.id}/photos/${kind}?v=${encodeURIComponent((kind==='before'?o.before_at:o.after_at)??'')}`;return <div className="evidence-tile" key={kind}><b>{kind==='before'?'Before service':'After service'}</b>{exists?<><a href={src} target="_blank" rel="noopener noreferrer" aria-label={`Open ${kind} photo`}><img src={src} alt={`${kind} service evidence`} loading="lazy"/></a><a className="button outline evidence-download" href={src} download={`autogo-${o.id.slice(0,8)}-${kind}.jpg`}>Download photo</a></>:<div className="photo-placeholder">No photo yet</div>}</div>})}</div>}</div>}
+    {o.payment_status==='captured'&&<><button type="button" className="button primary full receipt-download" disabled={busy} onClick={()=>void receipt()}>{busy?'Preparing PDF…':role==='provider'?'Download service report · PDF':'Download test receipt · PDF'}</button><small className="subtle">Simulation only — not a tax invoice. {role==='admin'?'Payment record only.':'Includes saved service photos when available.'}</small></>}
+    {error&&<p role="alert" className="notice error">{error}</p>}
+  </section>;
 }
