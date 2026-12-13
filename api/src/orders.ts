@@ -19,6 +19,8 @@ import {workDecision} from './work-policy';
 type Order=OrderState & {id:string;request_fingerprint:string;scheduled_at:Date|null;cancelled_provider_id?:string|null;demo_started_at:Date|null;lat:number;lng:number;pin_confirmed:boolean;work_started_at:Date|null;work_finished_at:Date|null;demo_route_points:unknown;demo_road:boolean};
 // Location is projected by the server, never merely hidden in the browser.
 const exact=`($2='customer' OR ($2='provider' AND (o.status IN ('en_route','in_service') OR (o.status='accepted' AND (o.scheduled_at IS NULL OR o.scheduled_at<=now()+interval '30 minutes')))))`;
+const sharedAssigned="($2='provider' AND o.provider_id=$1 AND o.status='accepted' AND o.offer_pin_shared)";
+const pinExact= `(${exact} OR ${sharedAssigned})`;
 const coarse=(column:string)=>`(round(o.${column}::numeric / 0.02) * 0.02)::float8`;
 const itemName=`COALESCE((SELECT string_agg(i.name, ' + ' ORDER BY i.service_id) FROM order_items i WHERE i.order_id=o.id),s.name)`;
 const cartFields=`${itemName} AS service_name,
@@ -32,10 +34,10 @@ CASE WHEN $2='customer' THEN (SELECT round(avg(rv.stars),1)::float8 FROM reviews
 CASE WHEN $2='customer' THEN (SELECT count(*)::integer FROM reviews rv JOIN orders ro ON ro.id=rv.order_id WHERE ro.provider_id=o.provider_id) END AS provider_review_count,
 CASE WHEN $2='admin' OR o.location_updated_at<now()-interval '2 minutes' THEN NULL ELSE o.location_source END AS location_source,
 CASE WHEN $2='admin' OR o.location_updated_at<now()-interval '2 minutes' THEN NULL ELSE o.location_accuracy_m END AS location_accuracy_m,
-CASE WHEN ${exact} THEN o.address END AS address,
-CASE WHEN ${exact} AND o.pin_confirmed THEN o.lat ELSE ${coarse('lat')} END AS lat,
-CASE WHEN ${exact} AND o.pin_confirmed THEN o.lng ELSE ${coarse('lng')} END AS lng,
-(${exact} AND o.pin_confirmed) AS pin_confirmed,
+CASE WHEN ${exact} THEN o.address WHEN ${sharedAssigned} THEN o.offer_address END AS address,
+CASE WHEN ${pinExact} AND o.pin_confirmed THEN o.lat ELSE ${coarse('lat')} END AS lat,
+CASE WHEN ${pinExact} AND o.pin_confirmed THEN o.lng ELSE ${coarse('lng')} END AS lng,
+(${pinExact} AND o.pin_confirmed) AS pin_confirmed,
 CASE WHEN $2='admin' OR o.location_updated_at<now()-interval '2 minutes' THEN NULL ELSE o.provider_lat END AS provider_lat,
 CASE WHEN $2='admin' OR o.location_updated_at<now()-interval '2 minutes' THEN NULL ELSE o.provider_lng END AS provider_lng,
 CASE WHEN $2='admin' OR o.location_updated_at<now()-interval '2 minutes' THEN NULL ELSE o.location_updated_at END AS location_updated_at,
@@ -69,7 +71,7 @@ export class Orders {
       return {...o,demo_eligible,demo_path:frame.path,demo_route:frame.route,demo_distance_m:frame.distance_m,demo_eta_seconds:Math.max(0,Math.ceil((start+DRIVE_SECONDS*1000-Date.now())/1000))};
     });
   }
-  async available(u:User){if(u.role!=='provider') throw new ForbiddenException();const allowed=(await this.db.query<{approved:boolean}>('SELECT approved FROM partner_profiles WHERE user_id=$1',[u.id])).rows[0];if(!allowed?.approved)return [];return (await this.db.query(`SELECT o.id,o.service_id,${cartFields},o.status,o.price_cents,o.area,o.public_street,o.vehicle_type,o.vehicle_make,o.offer_address,o.created_at,o.scheduled_at,CASE WHEN $1::boolean AND o.pin_confirmed AND o.offer_address IS NOT NULL AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test') THEN o.lat ELSE ${coarse('lat')} END AS preview_lat,CASE WHEN $1::boolean AND o.pin_confirmed AND o.offer_address IS NOT NULL AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test') THEN o.lng ELSE ${coarse('lng')} END AS preview_lng,($1::boolean AND o.pin_confirmed AND o.offer_address IS NOT NULL AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test')) AS preview_pin_confirmed,(o.price_cents-p.fee_cents) AS provider_net_cents,($1::boolean AND o.scheduled_at IS NULL AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test')) AS demo_eligible FROM orders o JOIN payments p ON p.order_id=o.id JOIN services s ON s.id=o.service_id WHERE o.status='requested' ORDER BY o.created_at LIMIT 100`,[process.env.DEMO_MODE==='true'&&seedPartner(u.email)])).rows;}
+  async available(u:User){if(u.role!=='provider') throw new ForbiddenException();const allowed=(await this.db.query<{approved:boolean}>('SELECT approved FROM partner_profiles WHERE user_id=$1',[u.id])).rows[0];if(!allowed?.approved)return [];return (await this.db.query(`SELECT o.id,o.service_id,${cartFields},o.status,o.price_cents,o.area,o.public_street,o.vehicle_type,o.vehicle_make,o.offer_address,o.created_at,o.scheduled_at,CASE WHEN o.pin_confirmed AND o.offer_address IS NOT NULL AND (o.offer_pin_shared OR ($1::boolean AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test'))) THEN o.lat ELSE ${coarse('lat')} END AS preview_lat,CASE WHEN o.pin_confirmed AND o.offer_address IS NOT NULL AND (o.offer_pin_shared OR ($1::boolean AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test'))) THEN o.lng ELSE ${coarse('lng')} END AS preview_lng,(o.pin_confirmed AND o.offer_address IS NOT NULL AND (o.offer_pin_shared OR ($1::boolean AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test')))) AS preview_pin_confirmed,(o.price_cents-p.fee_cents) AS provider_net_cents,($1::boolean AND o.scheduled_at IS NULL AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test')) AS demo_eligible FROM orders o JOIN payments p ON p.order_id=o.id JOIN services s ON s.id=o.service_id WHERE o.status='requested' ORDER BY o.created_at LIMIT 100`,[process.env.DEMO_MODE==='true'&&seedPartner(u.email)])).rows;}
   private parseCart(raw:unknown,code:unknown){try{return {ids:cartIds(raw),code:couponCode(code)};}catch(e){throw new BadRequestException((e as Error).message);}}
   private async price(c:PoolClient,ids:string[],code:string|null){
     const {rows}=await c.query<Line&{percent_off:number|null}>(`SELECT id AS service_id,name,price_cents,duration_minutes,(SELECT percent_off FROM coupons WHERE code=$2 AND active AND (expires_at IS NULL OR expires_at>now())) AS percent_off FROM services WHERE id=ANY($1::text[]) AND active ORDER BY id`,[ids,code]);
@@ -85,13 +87,13 @@ export class Orders {
   }
   async create(u:User,raw:unknown){
     if(u.role!=='customer')throw new ForbiddenException();
-    const b=body(raw,['service_id','service_ids','coupon_code','expected_total_cents','vehicle','service_notes','address','area','request_key','lat','lng','scheduled_at','auto_match','public_street','vehicle_type','vehicle_make','house_number','share_address']);
+    const b=body(raw,['service_id','service_ids','coupon_code','expected_total_cents','vehicle','service_notes','address','area','request_key','lat','lng','scheduled_at','auto_match','public_street','vehicle_type','vehicle_make','house_number','share_address','share_pin']);
     if(b.auto_match!==undefined&&typeof b.auto_match!=='boolean')throw new BadRequestException('Invalid auto match choice');
     const auto=b.auto_match===true;
     const modern=b.service_ids!==undefined;
     let scheduled:string|null;try{scheduled=parseSchedule(b.scheduled_at);}catch(e){throw new BadRequestException((e as Error).message);}
     if((scheduled||auto)&&!modern)throw new BadRequestException('Scheduled service requires cart checkout');
-    if(modern&&b.service_id!==undefined||!modern&&['coupon_code','expected_total_cents','vehicle','service_notes','public_street','vehicle_type','vehicle_make','house_number','share_address'].some(k=>k in b))throw new BadRequestException('Use the cart checkout contract');
+    if(modern&&b.service_id!==undefined||!modern&&['coupon_code','expected_total_cents','vehicle','service_notes','public_street','vehicle_type','vehicle_make','house_number','share_address','share_pin'].some(k=>k in b))throw new BadRequestException('Use the cart checkout contract');
     const {ids,code}=this.parseCart(modern?b.service_ids:[text(b.service_id,1,40)],b.coupon_code);
     const vehicle=b.vehicle===undefined||b.vehicle===''?null:text(b.vehicle,1,80),notes=b.service_notes===undefined||b.service_notes===''?null:text(typeof b.service_notes==='string'?b.service_notes.replace(/\r?\n/g,' '):b.service_notes,1,240);
     let details:ReturnType<typeof offerDetails>;try{details=offerDetails(b.public_street,b.vehicle_type);}catch(e){throw new BadRequestException((e as Error).message);}
@@ -100,10 +102,13 @@ export class Orders {
     const service=ids[0],address=text(b.address,3,160),area=text(b.area,3,50),key=uuid(b.request_key);
     if(!Object.hasOwn(areas,area))throw new BadRequestException('Choose a demo area');
     const hasPin=b.lat!==undefined||b.lng!==undefined;
+    if(b.share_pin!==undefined&&typeof b.share_pin!=='boolean')throw new BadRequestException('Invalid pin sharing choice');
+    const sharePin=b.share_pin===true;
+    if(sharePin&&(!hasPin||!preview.offerAddress||b.share_address!==true))throw new BadRequestException('Explicit address consent and a service pin are required to share the pin');
     if(hasPin&&!validCoordinates(b.lat,b.lng))throw new BadRequestException('Invalid service pin');
     const [lat,lng]=hasPin?[b.lat as number,b.lng as number]:areas[area];
     if(hasPin&&(Math.abs(lat-areas[area][0])>.12||Math.abs(lng-areas[area][1])>.12))throw new BadRequestException('Pin must be near the selected demo area');
-    const fp=createHash('sha256').update(JSON.stringify(modern?{ids,code,expected:b.expected_total_cents,vehicle,notes,address,area,pin:hasPin?[lat,lng]:null,...(scheduled?{scheduled_at:scheduled}:{}),...(auto?{auto_match:true}:{}),...(details.publicStreet?{public_street:details.publicStreet}:{}),...(details.vehicleType?{vehicle_type:details.vehicleType}:{}),...(preview.offerAddress?{offer_address:preview.offerAddress}:{}),...(preview.vehicleMake?{vehicle_make:preview.vehicleMake}:{})}:hasPin?[service,address,area,lat,lng]:[service,address,area])).digest('hex');
+    const fp=createHash('sha256').update(JSON.stringify(modern?{ids,code,expected:b.expected_total_cents,vehicle,notes,address,area,pin:hasPin?[lat,lng]:null,...(scheduled?{scheduled_at:scheduled}:{}),...(auto?{auto_match:true}:{}),...(details.publicStreet?{public_street:details.publicStreet}:{}),...(details.vehicleType?{vehicle_type:details.vehicleType}:{}),...(preview.offerAddress?{offer_address:preview.offerAddress}:{}),...(preview.vehicleMake?{vehicle_make:preview.vehicleMake}:{}),...(sharePin?{share_pin:true}:{})}:hasPin?[service,address,area,lat,lng]:[service,address,area])).digest('hex');
     const result=await this.db.tx(async c=>{
       // Serialize the same customer's retries before reading prices or coupon validity.
       await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[u.id+':'+key]);
@@ -112,7 +117,7 @@ export class Orders {
       if(scheduled){const delta=Date.parse(scheduled)-Date.now();if(delta<3600000||delta>30*86400000)throw new BadRequestException('Choose a time 1 hour to 30 days ahead');}
       const q=await this.price(c,ids,code);
       if(modern&&q.total_cents!==b.expected_total_cents)throw new ConflictException('Price changed. Refresh the quote and confirm again.');
-      const inserted=await c.query<{id:string}>(`INSERT INTO orders(customer_id,service_id,price_cents,address,area,lat,lng,request_key,request_fingerprint,pin_confirmed,subtotal_cents,discount_cents,coupon_code,vehicle,service_notes,scheduled_at,auto_match,public_street,vehicle_type,offer_address,vehicle_make) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING id`,[u.id,service,q.total_cents,address,area,lat,lng,key,fp,hasPin,q.subtotal_cents,q.discount_cents,code,vehicle,notes,scheduled,auto,details.publicStreet,details.vehicleType,preview.offerAddress,preview.vehicleMake]);
+      const inserted=await c.query<{id:string}>(`INSERT INTO orders(customer_id,service_id,price_cents,address,area,lat,lng,request_key,request_fingerprint,pin_confirmed,subtotal_cents,discount_cents,coupon_code,vehicle,service_notes,scheduled_at,auto_match,public_street,vehicle_type,offer_address,vehicle_make,offer_pin_shared) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING id`,[u.id,service,q.total_cents,address,area,lat,lng,key,fp,hasPin,q.subtotal_cents,q.discount_cents,code,vehicle,notes,scheduled,auto,details.publicStreet,details.vehicleType,preview.offerAddress,preview.vehicleMake,sharePin]);
       const id=inserted.rows[0].id;
       for(const item of q.items)await c.query('INSERT INTO order_items(order_id,service_id,name,price_cents,duration_minutes) VALUES($1,$2,$3,$4,$5)',[id,item.service_id,item.name,item.price_cents,item.duration_minutes]);
       await c.query("INSERT INTO payments(order_id,amount_cents,fee_cents,status) VALUES($1,$2,$3,'authorized')",[id,q.total_cents,q.fee_cents]);
@@ -248,7 +253,7 @@ export class Orders {
 @Controller()
 export class OrderController {
   constructor(private readonly auth:Auth,private readonly orders:Orders,private readonly db:Db){}
-  @Get('health') async health(){await this.db.query('SELECT o.scheduled_at,o.cancelled_provider_id,o.auto_match,o.demo_started_at,o.public_street,o.vehicle_type,o.offer_address,o.vehicle_make,o.work_started_at,o.work_finished_at,o.demo_route_points FROM orders o LEFT JOIN payments p ON p.order_id=o.id LEFT JOIN order_items i ON i.order_id=o.id LIMIT 1');await this.db.query('SELECT event_id FROM service_outbox LIMIT 1');await this.db.query('SELECT enabled FROM kafka_config');return {status:'ok'};}
+  @Get('health') async health(){await this.db.query('SELECT o.scheduled_at,o.cancelled_provider_id,o.auto_match,o.demo_started_at,o.public_street,o.vehicle_type,o.offer_address,o.vehicle_make,o.work_started_at,o.work_finished_at,o.demo_route_points,o.offer_pin_shared FROM orders o LEFT JOIN payments p ON p.order_id=o.id LEFT JOIN order_items i ON i.order_id=o.id LIMIT 1');await this.db.query('SELECT event_id FROM service_outbox LIMIT 1');await this.db.query('SELECT enabled FROM kafka_config');return {status:'ok'};}
   @Get('services') services(){return this.orders.catalog();}
   @Get('orders') async list(@Req() r:Request){return this.orders.list(await this.auth.user(r));}
   @Get('orders/available') async available(@Req() r:Request){return this.orders.available(await this.auth.user(r,['provider']));}

@@ -17,7 +17,7 @@ echo 'Preparing database and applying additive migrations...'
 "${DOCKER[@]}" compose stop web api
 db_id=$("${DOCKER[@]}" compose ps -q db)
 [[ -n "$db_id" ]] || { echo 'Database container not found' >&2; exit 1; }
-for migration in db/003-commerce.sql db/004-marketplace.sql db/005-scheduling.sql db/006-platform.sql db/007-guided-journey.sql db/008-offer-details.sql db/009-service-operations.sql db/010-visit-experience.sql db/011-kafka-stream.sql db/012-visit-workflow.sql; do
+for migration in db/003-commerce.sql db/004-marketplace.sql db/005-scheduling.sql db/006-platform.sql db/007-guided-journey.sql db/008-offer-details.sql db/009-service-operations.sql db/010-visit-experience.sql db/011-kafka-stream.sql db/012-visit-workflow.sql db/013-pin-sharing.sql; do
   timeout 90 "${DOCKER[@]}" exec -i "$db_id" psql -w -U autogo_admin -d autogo -v ON_ERROR_STOP=1 < "$migration"
 done
 echo 'Building and starting AutoGo (loopback only)...'

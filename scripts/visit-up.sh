@@ -32,7 +32,7 @@ if ! DOCKER_SUDO="${DOCKER_SUDO:-0}" python3 scripts/backup-db.py; then
 fi
 if [[ ${DOCKER_SUDO:-0} == 1 ]]; then sudo -v; fi
 printf '\n===== Add visit fields and optional Kafka ledgers (additive) =====\n'
-if ! timeout 90 "${DOCKER[@]}" exec -i "$cid" psql -w -U autogo_admin -d autogo -v ON_ERROR_STOP=1 < db/010-visit-experience.sql || ! timeout 90 "${DOCKER[@]}" exec -i "$cid" psql -w -U autogo_admin -d autogo -v ON_ERROR_STOP=1 < db/011-kafka-stream.sql; then
+if ! timeout 90 "${DOCKER[@]}" exec -i "$cid" psql -w -U autogo_admin -d autogo -v ON_ERROR_STOP=1 < db/010-visit-experience.sql || ! timeout 90 "${DOCKER[@]}" exec -i "$cid" psql -w -U autogo_admin -d autogo -v ON_ERROR_STOP=1 < db/011-kafka-stream.sql || ! timeout 90 "${DOCKER[@]}" exec -i "$cid" psql -w -U autogo_admin -d autogo -v ON_ERROR_STOP=1 < db/012-visit-workflow.sql || ! timeout 90 "${DOCKER[@]}" exec -i "$cid" psql -w -U autogo_admin -d autogo -v ON_ERROR_STOP=1 < db/013-pin-sharing.sql; then
   echo 'Migration failed. Restarting prior containers; inspect the SQL error.' >&2
   "${DOCKER[@]}" compose start api web || true; exit 1
 fi

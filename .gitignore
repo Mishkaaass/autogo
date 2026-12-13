@@ -30,3 +30,6 @@ __pycache__/
 private/
 backups/
 reports/
+
+# Generated public address and vehicle-model catalogs
+/web/public/catalogs/

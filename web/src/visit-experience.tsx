@@ -7,9 +7,9 @@ import {jpeg} from './commerce';
 export function MatchingSearch({order:o}:{order:Order}){
  const destination:Pin=typeof o.lng==='number'&&typeof o.lat==='number'?[o.lng,o.lat]:(AREAS[o.area]??AREAS['Tel Aviv demo']);
  return <section className="match-experience" aria-label="Finding a service partner">
-  <div className="match-heading" role="status"><span className="match-live"><i/> REQUEST SENT</span><h2>Finding your service partner</h2><p>Your booking is open. We’ll show your partner here as soon as they accept.</p></div>
-  <div className="match-map-wrap"><StreetMap destination={destination} approximate={!o.pin_confirmed} cityPreview={AREAS[o.area]} compact/><div className="match-radar" aria-hidden="true"><i className="radar-ring ring-one"/><i className="radar-ring ring-two"/><i className="radar-ring ring-three"/><span className="radar-center"><Icon name="pin" size={22}/></span><span className="radar-car car-one"><Icon name="car" size={20}/></span><span className="radar-car car-two"><Icon name="car" size={20}/></span><span className="radar-car car-three"><Icon name="car" size={20}/></span></div></div>
-  <small className="radar-disclaimer">Search animation only · icons do not represent live partner locations.</small>
+  <div className="match-heading" role="status"><span className="match-live"><i/> REQUEST SENT</span><h2>Finding a partner near you</h2><p>Request open in {o.area.replace(' demo','')}. Your partner will appear as soon as they accept.</p></div>
+  <div className="match-map-wrap"><StreetMap destination={destination} approximate={!o.pin_confirmed} cityPreview={AREAS[o.area]} compact searching/></div>
+  <small className="radar-disclaimer">Request sent to the marketplace · the map pulse marks your selected location, not live partner positions.</small>
   <div className="match-stages"><div><span className="match-step-done"><Icon name="check" size={16}/></span><div><b>Booking received</b><small>{o.service_name}</small></div></div><div><span className="match-step-wait"/><div><b>Waiting for a partner</b><small>Available partners can review and accept your request.</small></div></div><div><span className="match-step-next"><Icon name="car" size={16}/></span><div><b>Live arrival tracking</b><small>Starts after acceptance.</small></div></div></div>
  </section>;
 }
