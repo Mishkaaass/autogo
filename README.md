@@ -1,11 +1,15 @@
 <div align="center">
 
-<img src="docs/media/hero.jpg" alt="AutoGo product concept: a desktop marketplace, mobile partner tracking and connected services" width="100%" />
-
 # AutoGo
 ### Car care, wherever you are.
 
 **A complete, runnable mobile automotive service marketplace — from the first booking to the final service receipt.**
+
+<a href="https://raw.githubusercontent.com/Mishkaaass/autogo/a266968d0e9c6ee55b417b4a91dd1111d0902043/docs/media/drive.gif"><img src="docs/media/drive.gif" width="553" alt="Animated AutoGo walkthrough: choose services, book, accept the job, track the partner, complete the visit" /></a>
+
+**[▶ Open the original animated walkthrough](https://raw.githubusercontent.com/Mishkaaass/autogo/a266968d0e9c6ee55b417b4a91dd1111d0902043/docs/media/drive.gif)**
+
+*Six-frame looping product illustration · not a screen recording.*
 
 [![Release](https://img.shields.io/badge/release-v1.0.0-0e7490?style=flat-square)](https://github.com/Mishkaaass/autogo/releases/tag/v1.0.0)
 [![AutoGo CI](https://github.com/Mishkaaass/autogo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/ci.yml)
@@ -20,7 +24,7 @@
 [![Kafka](https://img.shields.io/badge/Kafka-events-231f20?style=flat-square&logo=apachekafka&logoColor=white)](events/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ed?style=flat-square&logo=docker&logoColor=white)](compose.yaml)
 
-[**Explore the product**](#the-product) · [**Install & run**](#install-and-run) · [**Try the full journey**](#try-it-yourself) · [**Architecture**](#system-architecture) · [**Security**](#security-and-verification) · [**License**](#license-and-commercial-use)
+[**Explore the product**](#the-product) · [**Install & run**](#install-and-run) · [**Try the full journey**](#try-it-yourself) · [**How it works**](#how-autogo-works) · [**Architecture**](#system-architecture) · [**Security**](#security-and-verification) · [**License**](#license-and-commercial-use)
 
 </div>
 
@@ -34,13 +38,20 @@ Car owners should not need to coordinate several workshops, travel across town o
 I built AutoGo to explore what it takes to connect a real product experience to a dependable software platform. The challenge is not just displaying a booking form: it is making pricing, assignment, location privacy, payment state, concurrent updates, event delivery, recovery and operational visibility work together without losing the integrity of the booking.
 
 <div align="center">
-  <img src="docs/media/drive.gif" width="553" alt="Illustrated AutoGo walkthrough: browse, select services, book, accept, track and complete" />
+  <img src="docs/media/hero.jpg" alt="AutoGo product concept: a desktop marketplace, mobile partner tracking and connected services" width="100%" />
 </div>
 
 <div align="center">
   <img src="docs/media/journey.gif" width="54%" alt="Animated illustrative walkthrough of the customer and provider journey" />
   <img src="docs/media/ambient.gif" width="40%" alt="Animated AutoGo product illustration with glowing route and event flow" />
   <p><em>Illustrative product animations, not screen recordings. Visual details, times and prices in the artwork are illustrative; the runnable app is the source of truth.</em></p>
+</div>
+
+### How AutoGo works
+
+<div align="center">
+  <a href="docs/media/architecture.jpg"><img src="docs/media/architecture.jpg" width="100%" alt="AutoGo architecture: customer experience, application core, data and events, platform and operations" /></a>
+  <p><em>Illustrative platform overview. The relay publishes transactional outbox events to Kafka; audit and analytics consume them. See the <a href="#system-architecture">exact system architecture</a> below. AutoGo is a local evaluation product, not a production service.</em></p>
 </div>
 
 ### Three experiences. One booking lifecycle.
@@ -250,10 +261,7 @@ Use your isolated synthetic demo only. The automated tests below exercise the se
 
 ## System architecture
 
-<div align="center">
-  <img src="docs/media/architecture.jpg" width="100%" alt="Illustrated overview of the application, database, event processing, routing and observability" />
-  <p><em>Illustrative product and platform overview. The relay publishes transactional outbox events to Kafka; audit and analytics consume them. The exact architecture is shown below. AutoGo is a local evaluation product, not a production service.</em></p>
-</div>
+See the [visual platform overview](#how-autogo-works) above and the precise system diagram below.
 
 The application is a modular NestJS backend with a React PWA and an optional event-processing and operations platform — not a collection of independently deployed business microservices. PostgreSQL is the transactional source of truth. Kafka is an asynchronous transport for persisted booking events, not the authority for pricing or order state.
 
