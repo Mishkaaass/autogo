@@ -1,0 +1,45 @@
+# Optional local monitoring. No cloud account, no public listeners.
+services:
+  prometheus:
+    image: prom/prometheus@sha256:52bcbb98f90564414aa77838e40483d745c10c4311a792dc5ad906d47f19fe5b
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=3d
+      - --storage.tsdb.retention.size=512MB
+    ports: ['127.0.0.1:19090:9090']
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    networks: [monitoring, monitoring_ui]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:13.4.0
+    ports: ['127.0.0.1:13000:3000']
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${AUTOGO_GRAFANA_PASSWORD:?Run scripts/monitoring.sh up}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_SECURITY_DISABLE_GRAVATAR: 'true'
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/autogo-dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks: [monitoring_ui]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+volumes:
+  prometheus-data:
+  grafana-data:
+networks:
+  monitoring_ui: {}

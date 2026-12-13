@@ -1,0 +1,70 @@
+x-event-worker: &event-worker
+  image: ${COMPOSE_PROJECT_NAME}-event-worker:release
+  build: ./events
+  user: "${AUTOGO_EVENT_UID:?Run kafka.sh}:${AUTOGO_EVENT_GID:?Run kafka.sh}"
+  networks: [events, database]
+  read_only: true
+  tmpfs: ["/tmp:size=32m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  init: true
+  pids_limit: 128
+  mem_limit: 256m
+  volumes:
+    - ${AUTOGO_EVENT_PASSWORD_FILE:?Run kafka.sh}:/run/secrets/event_password:ro
+  restart: on-failure:5
+  logging: {driver: json-file, options: {max-size: '5m', max-file: '2'}}
+services:
+  kafka:
+    image: ${COMPOSE_PROJECT_NAME}-kafka:release
+    build: {context: ./events, dockerfile: Dockerfile.kafka}
+    user: '1000:1000'
+    networks: [events]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 1536m
+    pids_limit: 256
+    environment:
+      CLUSTER_ID: ${AUTOGO_KAFKA_CLUSTER:?Run kafka.sh}
+      KAFKA_NODE_ID: '1'
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: '1'
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: '1'
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: '1'
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: '0'
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: '168'
+      KAFKA_LOG_RETENTION_BYTES: '134217728'
+      KAFKA_LOG_SEGMENT_BYTES: '16777216'
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes: [kafka-data:/var/lib/kafka/data]
+    healthcheck:
+      test: [CMD, env, "KAFKA_HEAP_OPTS=-Xms32m -Xmx128m", /opt/kafka/bin/kafka-broker-api-versions.sh, --bootstrap-server, kafka:9092]
+      interval: 15s
+      timeout: 12s
+      retries: 16
+      start_period: 40s
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: '5m', max-file: '2'}}
+  event-relay:
+    <<: *event-worker
+    command: [relay]
+  event-audit:
+    <<: *event-worker
+    command: [audit]
+  event-analytics:
+    <<: *event-worker
+    command: [analytics]
+networks:
+  events: {internal: true}
+volumes:
+  kafka-data: {}

@@ -1,0 +1,60 @@
+# Dedicated synthetic test stack. No published ports, no access to the real DB or volumes.
+services:
+  db:
+    image: ${LAB_DB_IMAGE:?Run security-lab.py}
+    environment:
+      POSTGRES_DB: autogo
+      POSTGRES_USER: autogo_admin
+      POSTGRES_PASSWORD: ${LAB_DB_ADMIN:?Run security-lab.py}
+      AUTOGO_APP_PASSWORD: ${LAB_DB_APP:?Run security-lab.py}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./db/001-init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+      - ./db/002-app-role.sh:/docker-entrypoint-initdb.d/002-app-role.sh:ro
+    networks: [storage]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, autogo_admin, -d, autogo]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+  api:
+    image: ${LAB_API_IMAGE:?Run security-lab.py}
+    environment:
+      DATABASE_URL: postgresql://autogo_app:${LAB_DB_APP:?Run security-lab.py}@db:5432/autogo
+      DEMO_MODE: 'true'
+      DEMO_PASSWORD: ${LAB_DEMO_PASSWORD:?Run security-lab.py}
+      AUTOGO_METRICS: 'true'
+      AUTOGO_TEST_FIXTURES: '1'
+    networks: [storage, application]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 768m
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+  web:
+    image: ${LAB_WEB_IMAGE:?Run security-lab.py}
+    networks: [application]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/api/health]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+networks:
+  storage: {internal: true}
+  application: {internal: true}
+volumes:
+  data: {}

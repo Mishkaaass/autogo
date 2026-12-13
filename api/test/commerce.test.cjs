@@ -1,0 +1,12 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {feeFor,previewCoordinate,canSeeExact,canReadPhoto,canUploadPhoto,paymentAfter}=require('../dist/commerce-policy.js');
+const {normalizeJpeg}=require('../dist/photo-codec.js');
+const sharp=require('sharp');
+const c={id:'c',role:'customer'},p={id:'p',role:'provider'},other={id:'x',role:'provider'},admin={id:'a',role:'admin'};
+const o=status=>({customer_id:'c',provider_id:'p',status});
+test('commission is in integer minor units and cannot exceed payment',()=>{assert.equal(feeFor(8900),1335);assert.equal(feeFor(999),150);assert.equal(feeFor(1),0);assert.throws(()=>feeFor(-1));assert.throws(()=>feeFor(1.2));});
+test('test payment settlement and legacy records',()=>{assert.equal(paymentAfter('authorized','completed'),'captured');assert.equal(paymentAfter('authorized','cancelled'),'voided');assert.equal(paymentAfter('legacy','completed'),'legacy');assert.throws(()=>paymentAfter('captured','completed'));});
+test('coarse preview and exact location role rules',()=>{assert.equal(previewCoordinate(32.0853),32.08);assert.equal(previewCoordinate(34.7818),34.78);assert.ok(canSeeExact(o('requested'),c));assert.ok(canSeeExact(o('accepted'),p));assert.ok(!canSeeExact(o('accepted'),other));assert.ok(!canSeeExact(o('completed'),p));assert.ok(!canSeeExact(o('accepted'),admin));});
+test('photo access is limited to owner and assigned provider',()=>{assert.ok(canReadPhoto(o('completed'),c));assert.ok(canReadPhoto(o('completed'),p));assert.ok(!canReadPhoto(o('completed'),admin));assert.ok(!canReadPhoto(o('in_service'),other));assert.ok(canUploadPhoto(o('in_service'),p));assert.ok(!canUploadPhoto(o('completed'),p));assert.ok(!canUploadPhoto(o('in_service'),c));});
+test('server decodes JPEG, rejects forged JPEG, removes metadata',async()=>{const source=await sharp({create:{width:16,height:16,channels:3,background:'#456789'}}).jpeg().withMetadata().toBuffer();assert.ok((await sharp(source).metadata()).exif);const clean=await normalizeJpeg(source);const meta=await sharp(clean).metadata();assert.equal(meta.format,'jpeg');assert.equal(meta.exif,undefined);await assert.rejects(normalizeJpeg(Buffer.from([255,216,255,217])));const big=await sharp({create:{width:1500,height:1500,channels:3,background:'#fff'}}).jpeg().toBuffer();await assert.rejects(normalizeJpeg(big));});

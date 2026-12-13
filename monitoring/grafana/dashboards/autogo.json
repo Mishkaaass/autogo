@@ -1,0 +1,1045 @@
+{
+  "uid": "autogo-operations",
+  "title": "AutoGo | Live Operations",
+  "tags": [
+    "autogo",
+    "operations"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "API scrape availability",
+      "description": "1 = reachable; not proof every business operation works.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"autogo-api\"}",
+          "legendFormat": "API",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Active WebSocket connections",
+      "description": "Authenticated sessions connected now.",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(autogo_websocket_connections)",
+          "legendFormat": "Connections",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "In-flight requests",
+      "description": "Concurrent HTTP requests.",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(autogo_http_in_flight)",
+          "legendFormat": "Requests",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "API request rate",
+      "description": "Actual traffic per route.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (route) (rate(autogo_http_requests_total[1m]))",
+          "legendFormat": "{{route}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "title": "HTTP p95 latency",
+      "description": "95 percent of observed requests finish within this estimated duration.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, route) (rate(autogo_http_request_duration_seconds_bucket[2m])))",
+          "legendFormat": "{{route}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Server errors",
+      "description": "5xx responses per second; no data until a series exists.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (route) (rate(autogo_http_requests_total{status=\"5xx\"}[1m]))",
+          "legendFormat": "{{route}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "title": "HTTP response classes",
+      "description": "2xx, 4xx, 5xx and aborted are different outcomes.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (rate(autogo_http_requests_total[1m]))",
+          "legendFormat": "{{status}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 8,
+      "title": "Resident memory",
+      "description": "Real process memory consumption.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(autogo_process_resident_memory_bytes)",
+          "legendFormat": "API RSS",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 9,
+      "title": "API process uptime",
+      "description": "Resets when API restarts.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_process_uptime_seconds",
+          "legendFormat": "Uptime",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 10,
+      "title": "Pending booking events",
+      "description": "Events not yet acknowledged by the local worker.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_event_pending{job=\"autogo-api\"}",
+          "legendFormat": "Pending booking events",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Oldest pending event",
+      "description": "Seconds since the oldest pending business event.",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 29,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_event_oldest_seconds{job=\"autogo-api\"}",
+          "legendFormat": "Oldest pending event",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Event worker health",
+      "description": "1 = recently successful; 0 = unhealthy or stale.",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 29,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_event_worker_up{job=\"autogo-api\"}",
+          "legendFormat": "Event worker health",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Processed booking events",
+      "description": "Persisted idempotent projections, not a process-local counter.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_event_processed{job=\"autogo-api\"}",
+          "legendFormat": "Processed booking events",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Open support cases",
+      "description": "Open cases needing operator attention.",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 34,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_support_open{job=\"autogo-api\"}",
+          "legendFormat": "Open support cases",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Worker transaction failures",
+      "description": "Process-local failures; resets on restart.",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 34,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_event_worker_failures_total{job=\"autogo-api\"}",
+          "legendFormat": "Worker transaction failures",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Kafka enabled",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_enabled{job=\"autogo-api\"}",
+          "legendFormat": "Kafka enabled",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "Waiting for Kafka",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 39,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_pending{job=\"autogo-api\"}",
+          "legendFormat": "Waiting for Kafka",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Kafka delivery retries",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 39,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_retrying{job=\"autogo-api\"}",
+          "legendFormat": "Kafka delivery retries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "Broker acknowledgments",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_published{job=\"autogo-api\"}",
+          "legendFormat": "Broker acknowledgments",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "Audit receipts",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 44,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_audit{job=\"autogo-api\"}",
+          "legendFormat": "Audit receipts",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "Analytics receipts",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 44,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_analytics{job=\"autogo-api\"}",
+          "legendFormat": "Analytics receipts",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 22,
+      "title": "Kafka relay reporting",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_relay_up{job=\"autogo-api\"}",
+          "legendFormat": "Kafka relay reporting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 23,
+      "title": "Kafka audit reporting",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 49,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_audit_up{job=\"autogo-api\"}",
+          "legendFormat": "Kafka audit reporting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 24,
+      "title": "Kafka analytics reporting",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 49,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_analytics_up{job=\"autogo-api\"}",
+          "legendFormat": "Kafka analytics reporting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 25,
+      "title": "Rejected records",
+      "description": "Optional local Kafka transport; aggregate database evidence.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "autogo-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "autogo_kafka_rejected{job=\"autogo-api\"}",
+          "legendFormat": "Rejected records",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "autogo-prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    }
+  ]
+}

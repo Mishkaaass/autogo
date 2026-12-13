@@ -1,0 +1,6 @@
+# Operator-only overlay. An OSRM instance with prepared map data must already
+# be reachable as osrm:5000 on the internal application network.
+services:
+  api:
+    environment:
+      AUTOGO_PRIVATE_ROUTING: 'true'

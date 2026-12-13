@@ -1,0 +1,12 @@
+const test=require('node:test');const assert=require('node:assert/strict');
+const {requestRejection:r,localOrigin:o,parserRejection:p}=require('../dist/security-policy');
+const local={host:'localhost:8080',origin:'http://localhost:8080','x-autogo-request':'1','sec-fetch-site':'same-origin'};
+test('read requests and CLI mutations remain compatible',()=>{assert.equal(r('GET',{}),undefined);assert.equal(r('POST',{'x-autogo-request':'1'}),undefined);});
+test('local browser writes pass',()=>{assert.equal(r('POST',local),undefined);assert.ok(o('http://127.0.0.1:8080','127.0.0.1:8080'));assert.ok(o('http://[::1]:8080','[::1]:8080'));});
+test('mutation without intent header is denied',()=>{assert.equal(r('POST',{}).status,403);assert.equal(r('POST',{...local,'x-autogo-request':['1','1']}).status,403);});
+test('foreign or malformed origins fail closed',()=>{for(const origin of ['https://example.invalid','null','http://localhost:8081','http://localhost:8080/path','http://localhost:8080@other.invalid','http://127.0.0.1:8080'])assert.equal(r('POST',{...local,origin}).status,403);});
+test('rebound non-local host cannot authorize a browser write',()=>{assert.equal(r('POST',{...local,host:'other.invalid',origin:'http://other.invalid'}).status,403);});
+test('cross-site and same-site cross-origin writes fail',()=>{for(const site of ['cross-site','same-site','unknown'])assert.equal(r('POST',{...local,'sec-fetch-site':site}).status,403);});
+test('unexpected HTTP methods are rejected',()=>{assert.equal(r('TRACE',local).status,405);assert.equal(r('CONNECT',local).status,405);});
+test('compressed or ambiguous content encoding is rejected',()=>{assert.equal(r('POST',{...local,'content-encoding':'gzip'}).status,415);assert.equal(r('POST',{...local,'content-encoding':['identity','gzip']}).status,415);assert.equal(r('POST',{...local,'content-encoding':'identity'}),undefined);});
+test('parser errors are mapped without revealing payload',()=>{assert.deepEqual(p({type:'entity.parse.failed',message:'SECRET',body:'PRIVATE'}),{status:400,message:'Invalid request body'});assert.equal(p({type:'entity.too.large'}).status,413);assert.equal(p({type:'charset.unsupported'}).status,415);assert.deepEqual(p(new Error('SECRET')),{status:500,message:'Request processing failed'});});

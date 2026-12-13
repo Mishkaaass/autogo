@@ -1,0 +1,63 @@
+{
+  "terraform": {
+    "required_version": ">= 1.7.0, < 2.0.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "~> 6.0"
+      }
+    }
+  },
+  "variable": {
+    "region": {
+      "type": "string",
+      "default": "us-east-1",
+      "description": "AWS region for the lab; availability zones a and b must exist for a real deployment."
+    },
+    "confirm_paid_deployment": {
+      "type": "bool",
+      "default": false,
+      "description": "Safety latch; set true only after approving a real AWS budget and completing the deployment gates. Mock tests set it true."
+    }
+  },
+  "locals": {
+    "name": "autogo-cloud-lab",
+    "zones": {
+      "a": {
+        "az": "${format(\"%sa\", var.region)}",
+        "app_cidr": "10.42.10.0/24",
+        "db_cidr": "10.42.20.0/24"
+      },
+      "b": {
+        "az": "${format(\"%sb\", var.region)}",
+        "app_cidr": "10.42.11.0/24",
+        "db_cidr": "10.42.21.0/24"
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.region}",
+      "default_tags": {
+        "tags": {
+          "Project": "AutoGo",
+          "Environment": "cloud-lab",
+          "ManagedBy": "Terraform"
+        }
+      }
+    }
+  },
+  "resource": {
+    "terraform_data": {
+      "paid_deployment_guard": {
+        "input": "cloud costs require explicit review",
+        "lifecycle": {
+          "precondition": {
+            "condition": "${var.confirm_paid_deployment}",
+            "error_message": "Real cloud deployment is not approved. Use scripts/cloud-lab.sh for zero-resource mock tests."
+          }
+        }
+      }
+    }
+  }
+}

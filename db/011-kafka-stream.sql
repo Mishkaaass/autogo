@@ -1,0 +1,10 @@
+BEGIN;
+SET LOCAL lock_timeout='10s';
+CREATE TABLE IF NOT EXISTS kafka_delivery(event_id bigint PRIMARY KEY REFERENCES service_outbox(event_id), published_at timestamptz, attempts integer NOT NULL DEFAULT 0, retry_at timestamptz NOT NULL DEFAULT now(), error_code text);
+CREATE TABLE IF NOT EXISTS kafka_receipts(consumer text NOT NULL CHECK(consumer IN ('audit','analytics')), event_id bigint NOT NULL REFERENCES service_outbox(event_id), partition_id integer NOT NULL, broker_offset bigint NOT NULL, received_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(consumer,event_id));
+CREATE TABLE IF NOT EXISTS kafka_dead_letters(consumer text NOT NULL CHECK(consumer IN ('audit','analytics')), partition_id integer NOT NULL, broker_offset bigint NOT NULL, reason text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(consumer,partition_id,broker_offset));
+CREATE TABLE IF NOT EXISTS kafka_worker_status(worker text PRIMARY KEY CHECK(worker IN ('relay','audit','analytics')), last_seen timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS kafka_config(singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), enabled boolean NOT NULL DEFAULT false);
+INSERT INTO kafka_config(singleton) VALUES(true) ON CONFLICT DO NOTHING;
+GRANT SELECT ON kafka_delivery,kafka_receipts,kafka_dead_letters,kafka_worker_status,kafka_config TO autogo_app;
+COMMIT;

@@ -1,0 +1,63 @@
+{
+  "resource": {
+    "aws_db_subnet_group": {
+      "private": {
+        "name": "${format(\"%s-db\", local.name)}",
+        "subnet_ids": "${[for s in aws_subnet.db : s.id]}"
+      }
+    },
+    "aws_db_parameter_group": {
+      "postgres": {
+        "name": "${format(\"%s-pg16\", local.name)}",
+        "family": "postgres16",
+        "parameter": [
+          {
+            "name": "rds.force_ssl",
+            "value": "1",
+            "apply_method": "pending-reboot"
+          }
+        ],
+        "depends_on": [
+          "terraform_data.paid_deployment_guard"
+        ]
+      }
+    },
+    "aws_db_instance": {
+      "main": {
+        "identifier": "${local.name}",
+        "engine": "postgres",
+        "engine_version": "16",
+        "instance_class": "db.t4g.medium",
+        "db_name": "autogo",
+        "username": "autogo_admin",
+        "manage_master_user_password": true,
+        "port": 5432,
+        "allocated_storage": 20,
+        "max_allocated_storage": 100,
+        "storage_type": "gp3",
+        "storage_encrypted": true,
+        "publicly_accessible": false,
+        "multi_az": true,
+        "db_subnet_group_name": "${aws_db_subnet_group.private.name}",
+        "vpc_security_group_ids": [
+          "${aws_security_group.db.id}"
+        ],
+        "parameter_group_name": "${aws_db_parameter_group.postgres.name}",
+        "backup_retention_period": 7,
+        "deletion_protection": true,
+        "skip_final_snapshot": false,
+        "final_snapshot_identifier": "${format(\"%s-final\", local.name)}",
+        "delete_automated_backups": false,
+        "auto_minor_version_upgrade": true,
+        "apply_immediately": false,
+        "copy_tags_to_snapshot": true,
+        "enabled_cloudwatch_logs_exports": [
+          "postgresql"
+        ],
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      }
+    }
+  }
+}

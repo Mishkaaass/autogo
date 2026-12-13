@@ -1,0 +1,49 @@
+rules:
+  - id: autogo-no-runtime-code-generation
+    message: Do not execute dynamically generated code in the application.
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: Function(...)
+  - id: autogo-no-unescaped-react-html
+    message: Render untrusted content as text. Raw React HTML requires security review.
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-regex: 'dangerouslySetInnerHTML\s*='
+  - id: autogo-no-dom-html-assignment
+    message: Prefer textContent or safe React rendering.
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: $X.innerHTML = $Y
+      - pattern: $X.outerHTML = $Y
+      - pattern: $X.insertAdjacentHTML(...)
+  - id: autogo-no-sql-concatenation
+    message: Bind untrusted values as SQL parameters. Review dynamic identifiers separately.
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: $DB.query($A + $B, ...)
+      - pattern: $CURSOR.execute($A + $B, ...)
+  - id: autogo-no-shell-in-app
+    message: The API has no business need to spawn shell commands.
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-regex: '["''](?:node:)?child_process["'']'
+  - id: autogo-no-python-shell
+    message: Event workers must not invoke a shell.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: os.system(...)
+      - pattern: subprocess.$FUNC(..., shell=True, ...)
+  - id: autogo-no-unsafe-python-deserialization
+    message: Never deserialize untrusted events as Python objects.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: eval(...)

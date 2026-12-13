@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {clock,workClock,isImmediateOffer,swipeConfirmed} from '../web/src/flow-policy.ts';
+const now=Date.parse('2026-01-01T10:00:00Z'),started=s=>new Date(now-s*1000).toISOString();
+test('demo timer uses 45 seconds, never catalog minutes',()=>{const a=workClock(started(10),now,true,105);assert.equal(a.label,'0:35');assert.equal(a.total,45);assert.equal(a.left,35);});
+test('finished demo timer stays at ready without fake completion',()=>{const a=workClock(started(149),now,true,105);assert.equal(a.label,'Ready to finish');assert.equal(a.left,0);assert.equal(a.progress,45);});
+test('manual 105-minute visit does not use minute-second stopwatch',()=>{const a=workClock(started(149),now,false,105);assert.equal(a.label,'About 1h 43m');assert.equal(a.left,6151);});
+test('real work over estimate remains in progress',()=>{assert.equal(workClock(started(2800),now,false,45).label,'Taking a little longer');});
+test('missing timestamp never claims completion',()=>{assert.equal(workClock(null,now,true,105).left,null);assert.equal(workClock('bad',now,true,105).ready,false);});
+test('future timestamp clamps elapsed',()=>{assert.equal(workClock(started(-5),now,true,105).label,'0:45');});
+test('clock is clamped',()=>{assert.equal(clock(-7),'0:00');assert.equal(clock(120),'2:00');});
+test('only deliberate complete swipe confirms',()=>{for(const [delta,travel,expected] of [[0,200,false],[159,200,false],[160,200,true],[200,200,true],[-10,200,false],[200,0,false]])assert.equal(swipeConfirmed(delta,travel),expected);});
+test('only immediate requested jobs get a popup',()=>{assert.ok(isImmediateOffer({status:'requested'}));assert.ok(!isImmediateOffer({status:'requested',scheduled_at:started(-100)}));assert.ok(!isImmediateOffer({status:'accepted'}));});

@@ -1,0 +1,18 @@
+export type Role='customer'|'provider'|'admin';
+export type Status='requested'|'accepted'|'en_route'|'in_service'|'completed'|'cancelled';
+export type User={id:string;name:string;email:string;role:Role};
+export type Service={id:string;name:string;description:string;price_cents:number;duration_minutes:number};
+export type Item={service_id:string;name:string;price_cents:number;duration_minutes:number};
+export type Quote={items:Item[];subtotal_cents:number;discount_cents:number;total_cents:number;duration_minutes:number;coupon_code:string|null};
+export type Order={id:string;demo_eligible?:boolean;demo_started_at?:string|null;demo_path?:[number,number][];demo_route?:[number,number][];demo_distance_m?:number;demo_road?:boolean;work_started_at?:string|null;work_finished_at?:string|null;preview_pin_confirmed?:boolean;demo_eta_seconds?:number;service_id:string;service_name:string;items?:Item[];subtotal_cents?:number;discount_cents?:number;coupon_code?:string|null;duration_minutes?:number;public_street?:string|null;offer_address?:string|null;vehicle_make?:string|null;vehicle_type?:string|null;vehicle?:string|null;service_notes?:string|null;provider_name?:string|null;provider_rating?:number|null;provider_review_count?:number;location_source?:'device'|'simulation'|'unspecified'|null;location_accuracy_m?:number|null;status:Status;price_cents:number;area:string;address?:string|null;preview_lat?:number;preview_lng?:number;pin_confirmed?:boolean;payment_status?:'authorized'|'captured'|'voided'|'legacy';fee_cents?:number;provider_net_cents?:number;has_before?:boolean;has_after?:boolean;before_at?:string|null;after_at?:string|null;lat?:number;lng?:number;provider_lat?:number|null;provider_lng?:number|null;location_updated_at?:string|null;created_at:string;updated_at?:string;scheduled_at?:string|null;auto_match?:boolean;payment_settled_at?:string|null;journey_started_at?:string|null;service_started_at?:string|null;completed_at?:string|null;stars?:number|null};
+export type Event={demo_generated?:boolean;from_status:Status|null;to_status:Status;created_at:string};
+export type ProviderSummary={completed:number;upcoming:number;active:number;lifetime_cents:string;today_cents:string;week_cents:string;month_cents:string;gross_cents:string;fees_cents:string;pending_cents:string;rating:number|null;reviews:number};
+export type ProviderHealth={id:string;name:string;active:number;upcoming:number;completed:number;rating:number|null;reviews:number;net_cents:string;stale_tracking:number};
+export type Stats={upcoming?:number;waiting?:number;stale_tracking?:number;cancelled?:number;unassigned?:number;total:number;active:number;completed:number;completed_value_cents:string;discount_cents:string;captured_cents:string;fee_cents:string};
+export class ApiError extends Error{constructor(public status:number,message:string){super(message);}}
+export async function api<T>(path:string,method='GET',data?:unknown,signal?:AbortSignal):Promise<T>{
+  const response=await fetch('/api'+path,{method,signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000),credentials:'same-origin',headers:method==='GET'?{}:{'Content-Type':'application/json','X-AutoGo-Request':'1'},...(data===undefined?{}:{body:JSON.stringify(data)})});
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok){const id=response.headers.get('X-Request-ID');const message=typeof payload?.message==='string'?payload.message:`Request failed (${response.status})`;throw new ApiError(response.status,message+(response.status>=500&&id?` (reference ${id.slice(0,8)})`:''));}
+  return payload as T;
+}

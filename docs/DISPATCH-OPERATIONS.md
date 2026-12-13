@@ -1,0 +1,18 @@
+# Dispatch & Operations
+
+## Customer
+Choose services, enter a fictional address and optionally select a fictional pin. Choose ASAP or a scheduled visit 1 hour–30 days ahead. The requested appointment is confirmed after a provider accepts. The Bookings page separates current, upcoming, and past visits. The customer can cancel an unassigned request or an accepted scheduled visit more than 30 minutes ahead. Existing immediate cancellation rules are unchanged.
+
+## Provider
+My jobs separates Live now, Upcoming, Completed and Cancelled. Available jobs can be sorted by appointment, duration or earnings. A future reservation does not consume the live dispatch slot. The server serializes assignment and departure per provider with a transaction-scoped advisory lock, checks duration plus 30-minute buffer, and uses a database partial unique index for a single immediate/in-progress job. Departure opens 30 minutes before the scheduled visit. This is a conservative scheduling model, not a guarantee against real-world delays. Exact service details remain restricted to the customer and assigned provider during the permitted window. Cancelled future assignments retain a provider reference for history, not an active assignment.
+
+The Earnings page uses server aggregates over all captured test payments, including records beyond the latest 100 displayed bookings. Day/week/month use Israel calendar boundaries. Net means after platform fees, before expenses/tax; no actual payouts. GPS controls stay mounted while navigating within the provider workspace. GPS updates require a visible browser tab, and last position expires after two minutes. There is no background tracking.
+
+## Tracking
+Open the street map (OpenStreetMap tiles share viewed area and IP). Customer and Service partner markers have separate labels. The dashed line shows direct distance, not a road route. For fictional simulation positions and a confirmed fictional destination pin only, explicitly enable demo road routing. FOSSGIS OSRM receives both coordinates and can log them; requests are throttled to at most once every 30 seconds per mounted view. No live traffic; the route ETA is a road-network estimate, not a promise. No real-device coordinates are sent to this external route endpoint. A missing or stale route falls back to direct distance, not invented ETA. The demo movement does not follow roads. For real commercial routing deploy a contracted/private route engine with consent and usage policy. Time at customer is measured from the Start service event, not independently verified arrival. Remaining service time uses the catalog estimate.
+
+## Operations
+Admin sees service partners, assignment counts, ratings and test earnings; exception counts for unassigned requests and stale GPS; links to local Grafana and Prometheus. Admin does not receive exact addresses, GPS or photos. The visible booking lists show up to 100 records, active first; aggregate totals cover all records. No online/offline provider presence is inferred from assignment status.
+
+## Install / verify
+Run `DOCKER_SUDO=1 bash scripts/dispatch-up.sh`. It audits existing dependencies, builds both images, stops application writes, verifies a private pg_dump archive, then runs a transactional migration and starts the two application containers. Monitoring and the database remain running. The integration smoke test creates and cancels fictional test appointments (audit history remains). No live AWS resources, no payment provider, no new dependencies. After the index migration do not downgrade to an older API without a reviewed migration plan. The source backup is not a database rollback. Full restore and actual production deployment are separate work.

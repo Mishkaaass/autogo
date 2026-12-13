@@ -1,0 +1,11 @@
+# Edge Experience
+
+Local demonstration upgrade. Install the preceding Flow Experience first. Apply the source package and run `DOCKER_SUDO=1 bash scripts/edge-up.sh` from the project root. The upgrade checks dependencies, builds both applications, backs up the database, applies an additive migration and checks readiness. Do not delete volumes or use `--remove-orphans` to resolve monitoring warnings.
+
+- Street maps: MapLibre with OpenStreetMap street tiles and attribution, internet/WebGL required. A failed map has a retry action, not invented streets. Simulated positions and lines are labelled as such. A real road ETA requires the configured private routing service; straight-line distance is not a driving ETA. The external tile service receives map viewport requests and IP metadata; precise tracking requires consent. Public tiles are for this local demonstration, not a production service commitment.
+- Offers: list of services, duration, customer total, platform fee, estimated partner earnings, approximate area, optional customer-approved public street/landmark and vehicle type. Exact address and private notes are disclosed only to the assigned partner under existing active-order rules. Old orders may have no new fields.
+- UI: retryable actions, clearer failures, accessible swipe alternative, direct links to an order from notifications, less dependence on auxiliary endpoint success, device GPS versus server demo clearly distinguished.
+
+Local logic checks: `node --experimental-strip-types --test scripts/test-edge-policy.mjs scripts/test-flow-policy.mjs` (Node 22 with strip-types support). Full integration: `DOCKER_SUDO=1 bash scripts/test.sh` (demo accounts; creates and closes test orders). Check customer, provider and admin on a real mobile browser. Verify actual tiles, private route service, real GPS permission and disconnect/reconnect; a mocked browser map test cannot establish their availability.
+
+Before a commercial release: production tile/geocoding and private routing infrastructure; background GPS and push on real devices; verified account activation and recovery, remove demo credentials; real payments/refunds/invoices/payouts; support and disputes; HTTPS, secrets, cloud staging, CI/CD, image scanning, end-to-end/load/security testing and a real restore drill; app packaging, privacy disclosures and store review.

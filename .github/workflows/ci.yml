@@ -1,0 +1,119 @@
+name: AutoGo CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: autogo-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Require reviewed dependency locks
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          test -f api/package-lock.json && test -f web/package-lock.json
+          AUTOGO_CI_STEP
+      - name: Reject tracked local secrets and database dumps
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          if git ls-files | grep -E '(^|/)(\.env($|\.[^/]+$)|[^/]+\.dump$)' | grep -vE '(^|/)\.env\.example$'; then echo 'Local secrets or backups tracked'; exit 1; fi
+          AUTOGO_CI_STEP
+      - name: Dependency audit (high severity gate)
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          for d in api web; do
+            docker run --rm -v "$PWD/$d:/app:ro" -w /app node:22.23.5-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 npm audit --audit-level=high
+          done
+          AUTOGO_CI_STEP
+      - name: Map privacy and UX policy
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          docker run --rm --network none -v "$PWD:/app:ro" -w /app node:22.23.5-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 node --experimental-strip-types --test scripts/test-edge-policy.mjs scripts/test-flow-policy.mjs scripts/test-service-ops.mjs scripts/test-visit-policy.mjs
+          AUTOGO_CI_STEP
+      - name: Offline security gate tests
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          python3 scripts/test-security-tools.py
+          AUTOGO_CI_STEP
+      - name: Event contract
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          cd events && python3 -m unittest test_contract
+          AUTOGO_CI_STEP
+      - name: Build and start local stack
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          AUTOGO_NO_PRINT=1 bash scripts/start.sh
+          AUTOGO_CI_STEP
+      - name: Smoke test
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          bash scripts/test.sh
+          AUTOGO_CI_STEP
+      - name: Scheduling and platform integration
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          docker compose exec -T api node scheduling-smoke.mjs
+          AUTOGO_TEST_FIXTURES=1 bash scripts/platform-test.sh
+          AUTOGO_CI_STEP
+      - name: Account activation, authorization and password recovery
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          AUTOGO_TEST_FIXTURES=1 python3 scripts/test-reset.py
+          AUTOGO_CI_STEP
+      - name: Read-only bounded load test
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          node scripts/load-check.mjs
+          AUTOGO_CI_STEP
+      - name: Automatic demo journey (isolated stack)
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          docker compose exec -T -e AUTOGO_TEST_FIXTURES=1 api node journey-smoke.mjs
+          AUTOGO_CI_STEP
+      - name: Service operations integration
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          docker compose exec -T -e AUTOGO_TEST_FIXTURES=1 api node service-ops-smoke.mjs
+          AUTOGO_CI_STEP
+      - name: Optional Kafka transport integration
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          bash scripts/kafka.sh up
+          bash scripts/kafka.sh verify
+          AUTOGO_CI_STEP
+      - name: Core and Kafka image vulnerability gate
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          python3 scripts/security-scan.py --ci-core
+          AUTOGO_CI_STEP
+      - name: Verify local security boundaries and database grants
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          python3 scripts/security-check.py
+          AUTOGO_CI_STEP
+      - name: Database recovery drill
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          python3 scripts/backup-db.py
+          archive=$(find "$HOME/.local/state/autogo-db-backups" -maxdepth 1 -name '*.dump' -print | sort | tail -n 1)
+          test -n "$archive"
+          bash scripts/restore-drill.sh "$archive"
+          AUTOGO_CI_STEP
+      - name: Stop isolated CI environment
+        if: always()
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          if [ -f .env ]; then
+            if [ -f "$HOME/.local/state/autogo-kafka/password" ]; then bash scripts/kafka.sh down || true; fi
+            docker compose down -v
+          fi
+          AUTOGO_CI_STEP

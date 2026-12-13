@@ -1,0 +1,90 @@
+groups:
+  - name: autogo-service
+    rules:
+      - alert: AutoGoApiMetricsUnavailable
+        expr: up{job="autogo-api"} == 0
+        for: 20s
+        labels: {severity: critical}
+        annotations:
+          summary: AutoGo API scrape is failing
+          description: Check the API container, metrics listener and private network.
+      - alert: AutoGoHighServerErrorRate
+        expr: (sum(rate(autogo_http_requests_total{job="autogo-api",status="5xx"}[2m])) / clamp_min(sum(rate(autogo_http_requests_total{job="autogo-api"}[2m])), 0.001)) > 0.05 and sum(increase(autogo_http_requests_total{job="autogo-api"}[2m])) >= 20
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: API server errors exceed 5 percent
+          description: Inspect API logs and dependency health.
+      - alert: AutoGoSlowApi
+        expr: histogram_quantile(0.95, sum by (le) (rate(autogo_http_request_duration_seconds_bucket{job="autogo-api"}[2m]))) > 0.5 and sum(increase(autogo_http_requests_total{job="autogo-api"}[2m])) >= 20
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: API p95 latency above 500 milliseconds
+          description: Inspect route latency and database performance.
+      - alert: AutoGoEventConsumerUnavailable
+        expr: autogo_event_worker_up{job="autogo-api"} == 0
+        for: 20s
+        labels: {severity: critical}
+        annotations:
+          summary: Booking event consumer is unhealthy
+          description: Inspect API database connectivity and worker transaction errors.
+      - alert: AutoGoEventBacklog
+        expr: autogo_event_oldest_seconds{job="autogo-api"} > 30
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: Booking event processing is delayed
+          description: Inspect pending events and worker health in the Reliability Center.
+      - alert: AutoGoKafkaWorkersUnavailable
+        expr: autogo_kafka_enabled == 1 and (autogo_kafka_relay_up == 0 or autogo_kafka_audit_up == 0 or autogo_kafka_analytics_up == 0)
+        for: 45s
+        labels: {severity: warning}
+        annotations:
+          summary: Optional Kafka transport worker unavailable
+          description: Check kafka.sh status and worker logs. Booking writes remain independent of Kafka.
+      - alert: AutoGoKafkaDeliveryBacklog
+        expr: autogo_kafka_enabled == 1 and (autogo_kafka_pending > 0 or autogo_kafka_published - autogo_kafka_audit > 0 or autogo_kafka_published - autogo_kafka_analytics > 0)
+        for: 90s
+        labels: {severity: warning}
+        annotations:
+          summary: Kafka booking events not yet fully delivered
+          description: Inspect retrying records and worker health. Do not delete the outbox.
+  - name: autogo-sre
+    rules:
+      - record: autogo:slo_requests_5m
+        expr: sum(increase(autogo_http_requests_total{job="autogo-api",route!="health",route!="other"}[5m])) or vector(0)
+      - record: autogo:slo_bad_5m
+        expr: sum(increase(autogo_http_requests_total{job="autogo-api",route!="health",route!="other",status=~"5xx|aborted"}[5m])) or vector(0)
+      - record: autogo:slo_success_ratio_5m
+        expr: (1 - autogo:slo_bad_5m / autogo:slo_requests_5m) and (autogo:slo_requests_5m >= 1)
+      - alert: AutoGoSloFastBurn
+        expr: (autogo:slo_bad_5m / clamp_min(autogo:slo_requests_5m, 1)) > 0.05 and autogo:slo_requests_5m >= 20
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: Error budget burning at over five times the local objective
+          description: Inspect SRE dashboard, Loki trace IDs and failed dependencies.
+      - alert: AutoGoTelemetryExportLoss
+        expr: (max(autogo_telemetry_enabled) == 1) and ((sum(increase(autogo_telemetry_export_failures_total[2m])) or vector(0)) + (sum(increase(autogo_telemetry_dropped_total[2m])) or vector(0))) > 0
+        for: 15s
+        labels: {severity: warning}
+        annotations:
+          summary: Some API diagnostics were not delivered
+          description: Check private Tempo and Loki readiness. Booking processing is independent.
+  - name: autogo-security
+    rules:
+      - alert: AutoGoAuthRejectionBurst
+        expr: sum(increase(autogo_security_http_outcomes_total{code=~"401|403|429"}[5m])) > 20
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: Elevated authentication or authorization rejections
+          description: Review fixed route labels and request IDs in Loki. Not proof of an attack.
+      - alert: AutoGoMalformedRequestBurst
+        expr: sum(increase(autogo_security_http_outcomes_total{code=~"400|405|413|415"}[5m])) > 20
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: Elevated invalid requests observed by API
+          description: Check clients and request validation. Proxy-level rejects are not included.

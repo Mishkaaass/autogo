@@ -1,0 +1,63 @@
+services:
+  db:
+    build: ./infra/images/db
+    environment:
+      POSTGRES_DB: autogo
+      POSTGRES_USER: autogo_admin
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Run scripts/start.sh first}
+      AUTOGO_APP_PASSWORD: ${DB_APP_PASSWORD:?Run scripts/start.sh first}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/001-init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+      - ./db/002-app-role.sh:/docker-entrypoint-initdb.d/002-app-role.sh:ro
+    networks: [database]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, autogo_admin, -d, autogo]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://autogo_app:${DB_APP_PASSWORD:?Run scripts/start.sh first}@db:5432/autogo
+      AUTOGO_METRICS: 'true'
+      DEMO_MODE: 'true'
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Run scripts/start.sh first}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [application, database, monitoring]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  web:
+    build: ./web
+    ports:
+      - '127.0.0.1:${AUTOGO_PORT:-8080}:8080'
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [application, edge]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/api/health']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+volumes:
+  db-data:
+networks:
+  application: {internal: true}
+  database: {internal: true}
+  edge: {}
+  monitoring: {internal: true}
