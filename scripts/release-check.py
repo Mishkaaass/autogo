@@ -82,7 +82,7 @@ class Check:
         for migration in sorted((ROOT/'db').glob('0[0-9][0-9]-*.sql')):
             if migration.name.startswith(('001-','002-')):continue
             with migration.open('rb') as f:self.c(['exec','-T','db','psql','-w','-U','autogo_admin','-d','autogo','-v','ON_ERROR_STOP=1'],stdin=f,capture=True)
-        print('PASS: clean PostgreSQL 16 initialization and migrations 003-012',flush=True)
+        print('PASS: clean PostgreSQL 16 initialization and migrations 003-013',flush=True)
         if self.graph:self.c(['up','-d','--no-build','--pull','never','--no-deps','osrm'])
         self.c(['up','-d','--no-build','--pull','never','--wait','--wait-timeout','180','api','web'])
         self.c(['exec','-T','-e','AUTOGO_TEST_FIXTURES=1','api','node','security-lab.mjs'],timeout=240)

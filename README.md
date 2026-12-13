@@ -189,6 +189,17 @@ curl --fail http://localhost:8080/api/health
 
 </div>
 
+### Optional offline address and vehicle-model catalogs
+
+The checkout can locate a uniquely mapped building using locally prepared public data, then lets the customer adjust the parking pin. Typed addresses never go to a third-party geocoder. Coverage is limited to mapped, city-tagged addresses within the three existing demo areas; missing or ambiguous matches require manual pin placement. Street tiles remain subject to the existing consent preference.
+
+```bash
+sudo apt install -y osmium-tool
+python3 scripts/prepare-catalogs.py --only addresses
+```
+
+The OSM extract is cached locally. An existing extract can be supplied via `--osm-pbf /path/to/extract.osm.pbf`. To expand the built-in model suggestions, supply a public aggregate make/model CSV (not individual vehicle registrations): `python3 scripts/prepare-catalogs.py --only vehicles --vehicles-csv /path/to/models.csv`. Rebuild the web image after generating catalogs. These files are ignored by Git. On macOS install osmium-tool with Homebrew; on Windows use Ubuntu under WSL. Address source: [OpenStreetMap contributors (ODbL)](https://www.openstreetmap.org/copyright). Exact location before acceptance is shared only with explicit customer consent (the existing fictional demo preview remains available); otherwise the provider receives an approximate preview and the assigned partner receives the pin when needed. Waze and Google Maps are visible on the active job card.
+
 ### Demo accounts
 
 Every clean installation generates its own password. Read it privately in the project directory:
@@ -310,7 +321,7 @@ The database stores the order, the status history and the outbox event within th
 ```text
 api/                    NestJS API, domain policies and integration tests
 web/                    React PWA, checkout, tracking and operator UI
-db/                    PostgreSQL schema and migrations 001–012
+db/                    PostgreSQL schema and migrations 001–013
 events/                Kafka contract, relay, audit and analytics workers
 infra/images/          Database and routing image recipes
 infra/aws/             Mock-only Terraform AWS examples

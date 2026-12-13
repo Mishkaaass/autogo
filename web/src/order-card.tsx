@@ -9,7 +9,8 @@ import {CommercePanel} from './commerce';
 import {appointment,jobGroup,elapsed} from './booking';
 import {MatchingSearch,JobWork} from './visit-experience';
 import {durationLabel} from './visit-policy';
-import {ContactActions,BookingSupport} from './service-tools';
+import {ContactActions,BookingSupport,PartnerNavigation} from './service-tools';
+import {AREAS,StreetMap} from './map';
 const headings:Record<Status,string>={requested:'Looking for a service partner',accepted:'Partner assigned',en_route:'On the way',in_service:'Service in progress',completed:'Service complete',cancelled:'Booking cancelled'};
 export function OrderCard({order:o,role,mutate,refresh,acceptDisabled=false}:{order:Order;role:User['role'];mutate:(path:string,data:unknown)=>Promise<boolean>;refresh:()=>void;acceptDisabled?:boolean}){
  const [events,setEvents]=useState<Event[]|null>(null),[historyError,setHistoryError]=useState(''),[busy,setBusy]=useState(false),[now,setNow]=useState(Date.now()),[actionError,setActionError]=useState('');
@@ -29,6 +30,7 @@ export function OrderCard({order:o,role,mutate,refresh,acceptDisabled=false}:{or
   {!tracking&&!(role==='customer'&&o.status==='requested'&&!upcoming)&&<div className="order-head"><span className="service-icon"><Icon name={o.service_id} size={25}/></span><div className="grow"><span className="eyebrow">{available?'NEW JOB':closed?'BOOKING RECORD':upcoming?'UPCOMING VISIT':headings[o.status]}</span><h3>{o.service_name}</h3><span className="muted small">#{o.id.slice(0,8).toUpperCase()}</span></div><StatusTag status={o.status}/></div>}
   {tracking&&!(provider&&o.status==='in_service')&&<TrackingMap order={o} role={role}/>}
   {tracking&&!provider&&<ContactActions order={o} role={role}/>}
+  {provider&&tracking&&o.status!=='in_service'&&<PartnerNavigation order={o}/>} 
   {canChat&&!provider&&<OrderChat key={o.id} order={o} role={role}/>}
   {role==='customer'&&o.status==='requested'&&!upcoming&&<MatchingSearch order={o}/>}
   {role==='customer'&&o.status==='completed'&&<div className="visit-complete"><span className="offer-icon"><Icon name="check" size={30}/></span><h2>Your car is ready</h2><p>Thanks for booking with AutoGo.</p></div>}
@@ -41,6 +43,7 @@ export function OrderCard({order:o,role,mutate,refresh,acceptDisabled=false}:{or
   {provider&&!available&&!closed&&!upcoming&&o.status==='accepted'&&<div className="guided-primary"><button type="button" className="button primary full job-main-action" disabled={busy} onClick={()=>void change('en_route',canDemo)}>Start driving <Icon name="arrow"/></button>{canDemo&&<p className="small muted">Demo: automatic arrival in about 1 minute.</p>}</div>}
   {provider&&o.status==='en_route'&&!demo&&<div className="guided-primary"><button type="button" className="button primary full job-main-action" disabled={busy} onClick={()=>void change('in_service')}>I’ve arrived <Icon name="check"/></button><p className="small muted">Only confirm once you have reached the car.</p></div>}
   {provider&&o.status==='en_route'&&demo&&<div className="finish-wait"><Icon name="clock" size={18}/> Automatic arrival · Your customer sees this trip.</div>}
+  {provider&&upcoming&&!available&&o.pin_confirmed&&typeof o.lng==='number'&&typeof o.lat==='number'&&<StreetMap destination={[o.lng,o.lat]} cityPreview={AREAS[o.area]} compact/>}
   {upcoming&&!available&&<div className="guided-next"><Icon name="clock"/><div><b>Your booking is scheduled</b><p>Journey controls become available 30 minutes before the appointment.</p></div></div>}
 
   {role==='customer'&&o.status==='requested'&&o.auto_match&&<button type="button" className="button outline full" disabled={busy} onClick={()=>void action(`/orders/${o.id}/match`,{})}>Try matching again</button>}
@@ -51,7 +54,7 @@ export function OrderCard({order:o,role,mutate,refresh,acceptDisabled=false}:{or
    {!!o.items?.length&&<div className="order-items">{o.items.map(i=><div key={i.service_id}><span>{i.name}</span><b>{money(i.price_cents)}</b></div>)}{!!o.discount_cents&&<div className="saving"><span>Discount {o.coupon_code}</span><b>−{money(o.discount_cents)}</b></div>}</div>}
    {(o.vehicle||o.service_notes)&&<div className="job-instructions">{o.vehicle&&<p><b>Vehicle:</b> {o.vehicle}</p>}{o.service_notes&&<p><b>Access notes:</b> {o.service_notes}</p>}</div>}
    {!available&&<CommercePanel order={o} role={role}/>}
-   {provider&&tracking&&<><ContactActions order={o} role={role}/><OrderChat key={o.id} order={o} role={role}/></>}
+   {provider&&tracking&&<><ContactActions order={o} role={role} showNavigation={false}/><OrderChat key={o.id} order={o} role={role}/></>}
    {!available&&!tracking&&o.status!=='cancelled'&&<Progress status={o.status}/>}
    {!available&&<button type="button" className="button text-button" onClick={()=>void history()}><Icon name="clock" size={17}/>{events?'Hide timeline':'View timeline'}</button>}
    {historyError&&<p className="notice error">{historyError}</p>}{events&&<ol className="timeline">{events.map((e,i)=><li key={i}><b>{labels[e.to_status]}{e.demo_generated?' · automated demo':''}</b><small>{new Date(e.created_at).toLocaleString()}</small></li>)}</ol>}
