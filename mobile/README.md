@@ -7,7 +7,7 @@ Two separate installable application identities, one for customers and one for s
 | AutoGo Customer | `com.autogo.mobile.customer` | `com.autogo.mobile.customer` |
 | AutoGo Partner | `com.autogo.mobile.partner` | `com.autogo.mobile.partner` |
 
-The customer entry selects the customer workspace; the partner entry selects the service partner workspace. Incorrect roles are rejected by the client and signed out; server authorization remains authoritative. The two app identities isolate cookie/data stores. There are no embedded credentials, app-store accounts, new public listeners, custom JS bridges or relaxed server host/CSRF rules.
+The customer entry selects the customer workspace; the partner entry selects the service partner workspace. Incorrect roles are rejected by the client and signed out; server authorization remains authoritative. The two app identities isolate cookie/data stores. The shells reveal the web workspace only after the loaded page reports the expected mobile-role contract; an older web deployment shows the reconnect screen instead. There are no embedded credentials, app-store accounts, new public listeners, custom JS bridges or relaxed server host/CSRF rules.
 
 ## Android — Linux, macOS, Windows via Android Studio
 

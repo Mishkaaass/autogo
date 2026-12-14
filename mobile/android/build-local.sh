@@ -11,8 +11,11 @@ trap 'rm -rf -- "$work"' EXIT
 curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 300 https://services.gradle.org/distributions/gradle-8.13-bin.zip -o "$work/gradle.zip"
 python3 - "$work/gradle.zip" <<'PY'
 import hashlib,sys
+h=hashlib.sha256()
 with open(sys.argv[1],'rb') as f:
-    digest=hashlib.file_digest(f,'sha256').hexdigest()
+    for chunk in iter(lambda:f.read(1024*1024),b''):
+        h.update(chunk)
+digest=h.hexdigest()
 if digest != '20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78':
     raise SystemExit('Gradle distribution checksum mismatch')
 PY

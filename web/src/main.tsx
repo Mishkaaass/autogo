@@ -18,6 +18,7 @@ import {AccountAccess} from './platform';
 import {PasswordReset} from './service-tools';
 import {mobileRole,mobileAllows,mobileName,demoAccounts} from './mobile-role';
 const MOBILE=mobileRole(window.location.search);
+if(MOBILE)document.documentElement.dataset.autogoMobileRole=MOBILE;
 async function checkMobileUser(u:User){
   if(!mobileAllows(MOBILE,u.role)){
     clearMapPreference();

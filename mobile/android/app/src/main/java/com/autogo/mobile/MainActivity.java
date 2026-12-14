@@ -50,6 +50,7 @@ public final class MainActivity extends Activity {
             });
         }
         web = new WebView(this);
+        web.setVisibility(View.INVISIBLE);
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
         errorPanel = new LinearLayout(this);
         errorPanel.setOrientation(LinearLayout.VERTICAL);
@@ -57,7 +58,7 @@ public final class MainActivity extends Activity {
         errorPanel.setPadding(32,32,32,32);
         errorPanel.setBackgroundColor(Color.WHITE);
         TextView message = new TextView(this);
-        message.setText("AutoGo local demo is unavailable. Start the reviewed local server on port 8080 and connect this device using USB port forwarding.");
+        message.setText("AutoGo mobile server is unavailable or incompatible. Start the mobile-enabled local server on port 8080 and connect this device using USB port forwarding.");
         message.setTextSize(16);
         Button retry = new Button(this);
         retry.setText("Reconnect");
@@ -84,13 +85,18 @@ public final class MainActivity extends Activity {
                 return !req.isForMainFrame() || !entry(req.getUrl());
             }
             @Override public void onPageFinished(WebView view, String url) {
-                if (!entry(Uri.parse(url))) { view.stopLoading(); load(); }
+                if (!entry(Uri.parse(url))) { view.stopLoading(); unavailable(); return; }
+                view.evaluateJavascript("document.documentElement.dataset.autogoMobileRole || ''", value -> {
+                    if (localWorkspace() && ("\"" + BuildConfig.ROLE + "\"").equals(value)) {
+                        web.setVisibility(View.VISIBLE); errorPanel.setVisibility(View.GONE);
+                    } else { unavailable(); }
+                });
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if(request.isForMainFrame()) errorPanel.setVisibility(View.VISIBLE);
+                if(request.isForMainFrame()) unavailable();
             }
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
-                if(request.isForMainFrame()) errorPanel.setVisibility(View.VISIBLE);
+                if(request.isForMainFrame()) unavailable();
             }
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, android.net.http.SslError error) {
                 handler.cancel();
@@ -123,7 +129,12 @@ public final class MainActivity extends Activity {
             Toast.makeText(this,"Use the desktop demo to export receipts or reports in this version.",Toast.LENGTH_LONG).show());
         load();
     }
+    private void unavailable() {
+        if(web!=null)web.setVisibility(View.INVISIBLE);
+        errorPanel.setVisibility(View.VISIBLE);
+    }
     private void load() {
+        web.setVisibility(View.INVISIBLE);
         errorPanel.setVisibility(View.GONE);
         web.loadUrl(ENTRY);
     }
@@ -149,9 +160,10 @@ public final class MainActivity extends Activity {
         ValueCallback<Uri[]> cb=fileResult;fileResult=null;
         cb.onReceiveValue(localWorkspace()&&mime!=null&&mime.startsWith("image/")?new Uri[]{uri}:null);
     }
-    @Override protected void onPause() {
-        if(web!=null){web.evaluateJavascript("document.dispatchEvent(new Event('autogo-mobile-background'))",null);web.onPause();}
-        super.onPause();
+    @Override protected void onPause() { if(web!=null)web.onPause(); super.onPause(); }
+    @Override protected void onStop() {
+        if(web!=null)web.evaluateJavascript("document.dispatchEvent(new Event('autogo-mobile-background'))",null);
+        super.onStop();
     }
     @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
     @Override protected void onDestroy() {

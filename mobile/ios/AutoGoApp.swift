@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WebKit
 
 private let origin = URL(string: "http://localhost:8080")!
@@ -40,6 +41,7 @@ final class WorkspaceController: UIViewController, WKNavigationDelegate, WKUIDel
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
+        browser.isHidden = true
         browser.navigationDelegate = self
         browser.uiDelegate = self
         browser.translatesAutoresizingMaskIntoConstraints = false
@@ -51,7 +53,7 @@ final class WorkspaceController: UIViewController, WKNavigationDelegate, WKUIDel
             browser.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
             browser.trailingAnchor.constraint(equalTo: guide.trailingAnchor)
         ])
-        failure.text = "AutoGo local demo is unavailable. Start the reviewed server on your Mac on port 8080. This version supports the iOS Simulator."
+        failure.text = "AutoGo mobile server is unavailable or incompatible. Start the mobile-enabled server on your Mac on port 8080. This version supports the iOS Simulator."
         failure.numberOfLines = 0
         failure.textAlignment = .center
         failure.backgroundColor = .systemBackground
@@ -69,20 +71,20 @@ final class WorkspaceController: UIViewController, WKNavigationDelegate, WKUIDel
             panel.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -24)
         ])
         failure.isHidden = true; retry.isHidden = true
-        NotificationCenter.default.addObserver(self, selector: #selector(pauseSharing), name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(pauseSharing), name: UIApplication.didEnterBackgroundNotification, object: nil)
         reconnect()
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
     @objc private func reconnect() {
-        failure.isHidden = true; retry.isHidden = true
+        failure.isHidden = true; retry.isHidden = true; browser.isHidden = true
         browser.load(URLRequest(url: entry, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15))
     }
     @objc private func pauseSharing() {
         browser.evaluateJavaScript("document.dispatchEvent(new Event('autogo-mobile-background'))", completionHandler: nil)
     }
     private func unavailable() {
-        failure.isHidden = false; retry.isHidden = false
+        failure.isHidden = false; retry.isHidden = false; browser.isHidden = true
     }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         decisionHandler(action.targetFrame?.isMainFrame == true && allowedPage(action.request.url) ? .allow : .cancel)
@@ -94,6 +96,14 @@ final class WorkspaceController: UIViewController, WKNavigationDelegate, WKUIDel
             decisionHandler(.cancel); return
         }
         decisionHandler(.allow)
+    }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webView.evaluateJavaScript("document.documentElement.dataset.autogoMobileRole || ''") { [weak self] value, error in
+            guard let self = self else { return }
+            if error == nil, (value as? String) == role, allowedPage(webView.url) {
+                self.browser.isHidden = false; self.failure.isHidden = true; self.retry.isHidden = true
+            } else { self.unavailable() }
+        }
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code != NSURLErrorCancelled { unavailable() }
