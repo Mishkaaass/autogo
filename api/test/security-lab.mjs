@@ -21,6 +21,7 @@ async function call(path,{cookie,method='GET',body,raw,headers={},expect,direct=
 const get=(path,cookie,expect)=>call('/api'+path,{cookie,expect});
 const getDirect=(path,cookie,expect)=>call('/api'+path,{cookie,expect,direct:true});
 const post=(path,cookie,body,expect)=>call('/api'+path,{cookie,method:'POST',body,expect});
+const postDirect=(path,cookie,body,expect)=>call('/api'+path,{cookie,method:'POST',body,expect,direct:true});
 async function login(role,credential=password){const {r}=await post('/auth/login',null,{email:role.includes('@')?role:role+'@autogo.test',password:credential},201);const h=r.headers.get('set-cookie');assert.ok(h&&/HttpOnly/i.test(h)&&/SameSite=Strict/i.test(h));const c=h.split(';')[0];sessions.push(c);return c;}
 const report=x=>console.log('PASS '+x);
 
@@ -162,7 +163,7 @@ try{
   for(const step of ['start','finish'])await deniedSame('/orders/'+foreign+'/work/'+step,s,'POST',{},absent);
   await deniedSame('/orders/'+foreign+'/location',s,'POST',{lat:32.08,lng:34.78},absent);
  }
- for(const endpoint of ['events','messages','contact','support','route','photos/before','photos/after','receipt'])await get('/orders/'+id+'/'+endpoint,null,401);
+ for(const endpoint of ['events','messages','contact','support','route','photos/before','photos/after','receipt'])await (endpoint.startsWith('photos/')?getDirect:get)('/orders/'+id+'/'+endpoint,null,401);
  const adminRows=(await get('/orders',a,200)).data;assert.ok(adminRows.some(x=>x.id===id)&&adminRows.some(x=>x.id===otherId));assert.equal(adminRows.find(x=>x.id===otherId).address,null);assert.equal(adminRows.find(x=>x.id===otherId).vehicle,null);assert.equal(adminRows.find(x=>x.id===otherId).service_notes,null);
  await get('/orders/'+id+'/events',a,200);await get('/orders/'+id+'/messages',a,403);await get('/orders/'+id+'/contact',a,403);
  await post('/contact/preferences',c,{phone:'+12025550101',share_phone:true},201);await post('/contact/preferences',c2,{phone:'+12025550102',share_phone:true},201);
@@ -192,15 +193,15 @@ try{
  for(const path of ['events','messages','contact','support','route','photos/before','receipt'])await get('/orders/'+id+'/'+path,p2,404);
  await post('/orders/'+id+'/location',p2,{lat:32.08,lng:34.78},404);
  await post('/orders/'+id+'/status',p,{status:'en_route'},201);await post('/orders/'+id+'/status',p,{status:'in_service'},201);
- for(const jpeg of ['PHN2Zz48L3N2Zz4=','/9j/2Q==','not-base64'])await post('/orders/'+id+'/photos/before',p,{jpeg},400);
+ for(const jpeg of ['PHN2Zz48L3N2Zz4=','/9j/2Q==','not-base64'])await postDirect('/orders/'+id+'/photos/before',p,{jpeg},400);
  const valid=(await sharp({create:{width:16,height:16,channels:3,background:'#333333'}}).jpeg().toBuffer()).toString('base64');
- await post('/orders/'+id+'/photos/before',p2,{jpeg:valid},404);await post('/orders/'+id+'/photos/before',p,{jpeg:valid},201);
- await post('/orders/'+id+'/photos/after',p,{jpeg:valid},409);
+ await postDirect('/orders/'+id+'/photos/before',p2,{jpeg:valid},404);await post('/orders/'+id+'/photos/before',p,{jpeg:valid},201);
+ await postDirect('/orders/'+id+'/photos/after',p,{jpeg:valid},409);
  await post('/orders/'+id+'/work/start',p2,{},404);
  await post('/orders/'+id+'/work/finish',p,{},409);
  await post('/orders/'+id+'/work/start',p,{},201);
  await post('/orders/'+id+'/work/start',p,{},201);
- await post('/orders/'+id+'/photos/after',p,{jpeg:valid},409);
+ await postDirect('/orders/'+id+'/photos/after',p,{jpeg:valid},409);
  await post('/orders/'+id+'/work/finish',p2,{},404);
  await post('/orders/'+id+'/work/finish',p,{},201);
  await post('/orders/'+id+'/status',p,{status:'completed'},409);
