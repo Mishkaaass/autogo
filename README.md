@@ -11,7 +11,7 @@ Book mobile car services, connect with a service partner, follow the visit and r
 [![AutoGo CI](https://github.com/Mishkaaass/autogo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/ci.yml)
 [![Security Lab](https://github.com/Mishkaaass/autogo/actions/workflows/security-lab.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/security-lab.yml)
 [![Portable release](https://github.com/Mishkaaass/autogo/actions/workflows/portable-release.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/portable-release.yml)
-[![Release](https://img.shields.io/badge/release-v1.0.0-14775f?style=flat-square)](https://github.com/Mishkaaass/autogo/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/github/v/release/Mishkaaass/autogo?style=flat-square&color=14775f)](https://github.com/Mishkaaass/autogo/releases/latest)
 
 <a href="docs/media/drive.gif"><img src="docs/media/drive.gif" width="660" alt="Animated AutoGo walkthrough: choose a service, book, match, track and complete" /></a>
 
@@ -360,7 +360,7 @@ The published v1.0.0 passed all three workflows; [current results](https://githu
 | [Service operations](docs/SERVICE-OPERATIONS.md) | Explore partner workflows, support and navigation. |
 | [SRE and reliability](docs/SRE-RELIABILITY.md) | Investigate requests through metrics, logs and traces. |
 | [Security engineering lab](docs/SECURITY-ENGINEERING-LAB.md) | Review reproducible security checks and their scope. |
-| [Release v1.0.0](https://github.com/Mishkaaass/autogo/releases/tag/v1.0.0) | Inspect the published snapshot; main includes later changes. |
+| [Latest source release](https://github.com/Mishkaaass/autogo/releases/latest) | Inspect the tagged, reviewed snapshot and its verification scope. |
 
 ## License
 
@@ -378,6 +378,6 @@ The published v1.0.0 passed all three workflows; [current results](https://githu
 
 *From a real product problem to the software, infrastructure and engineering controls that make it work.*
 
-[Explore the source](https://github.com/Mishkaaass/autogo) · [Release](https://github.com/Mishkaaass/autogo/releases/tag/v1.0.0) · [CI results](https://github.com/Mishkaaass/autogo/actions)
+[Explore the source](https://github.com/Mishkaaass/autogo) · [Release](https://github.com/Mishkaaass/autogo/releases/latest) · [CI results](https://github.com/Mishkaaass/autogo/actions)
 
 </div>
