@@ -24,7 +24,7 @@ case "${1:-up}" in
     echo 'Validating Compose and pulling monitoring images (local only)...'
     "${compose[@]}" config --quiet
     "${compose[@]}" pull prometheus grafana
-    "${compose[@]}" run --rm --no-deps --entrypoint /usr/bin/promtool prometheus check config /etc/prometheus/prometheus.yml
+    "${compose[@]}" run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
     echo 'Building instrumented API before restarting anything...'
     "${compose[@]}" build api
     echo 'Starting API without changing database schema or volumes...'

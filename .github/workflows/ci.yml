@@ -49,6 +49,65 @@ jobs:
           python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
           cd events && python3 -m unittest test_contract
           AUTOGO_CI_STEP
+      - name: Pinned Prometheus configuration and image security
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          python3 - <<'PY'
+          import hashlib, importlib.util, json, os, pathlib, re, subprocess, tempfile
+          os.umask(0o077)
+          root = pathlib.Path.cwd()
+          refs = re.findall(r'^    image: (prom/prometheus@sha256:[a-f0-9]{64})$', (root/'compose.monitoring.yaml').read_text(), re.M)
+          if len(refs) != 1:
+              raise SystemExit('Expected a single immutable Prometheus image')
+          ref = refs[0]
+          platform = 'linux/amd64'
+          raw = subprocess.check_output(['docker','buildx','imagetools','inspect','--raw',ref])
+          digest = ref.split('@')[1]
+          if not any('sha256:'+hashlib.sha256(value).hexdigest()==digest for value in (raw, raw.removesuffix(b'\n'))):
+              raise SystemExit('Prometheus manifest digest mismatch')
+          manifest = json.loads(raw)
+          config = manifest.get('config',{}).get('digest','')
+          if not re.fullmatch(r'sha256:[a-f0-9]{64}',config) or not manifest.get('layers'):
+              raise SystemExit('Expected a platform image manifest')
+          def run(*args, **kwargs):
+              subprocess.run(['docker',*args],check=True,**kwargs)
+          run('pull','--platform',platform,ref)
+          run('run','--rm','--pull=never','--platform',platform,'--network','none','--read-only',
+              '--cap-drop','ALL','--security-opt','no-new-privileges:true',
+              '-v',str(root/'monitoring/prometheus.yml')+':/etc/prometheus/prometheus.yml:ro',
+              '-v',str(root/'monitoring/alerts.yml')+':/etc/prometheus/alerts.yml:ro',
+              '--entrypoint','/bin/promtool',ref,'check','config','/etc/prometheus/prometheus.yml')
+          spec = importlib.util.spec_from_file_location('security_scan',root/'scripts/security-scan.py')
+          scan = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(scan)
+          run('pull',scan.SCANNER)
+          with tempfile.TemporaryDirectory(prefix='autogo-prometheus-') as work:
+              cache = pathlib.Path(work)/'cache'
+              cache.mkdir(mode=0o700)
+              report = pathlib.Path(work)/'report.json'
+              with report.open('wb') as output:
+                  run('run','--rm','--pull=never','--user',f'{os.getuid()}:{os.getgid()}','--read-only',
+                      '--cap-drop','ALL','--security-opt','no-new-privileges:true','--pids-limit','128',
+                      '--memory','1536m','--tmpfs','/tmp:rw,nosuid,nodev,size=256m',
+                      '-e','HOME=/tmp','-e','TMPDIR=/cache','-v',str(cache)+':/cache:rw',
+                      '--entrypoint','/usr/local/bin/trivy',scan.SCANNER,'image','--image-src','remote',
+                      '--platform',platform,'--cache-dir','/cache','--scanners','vuln','--pkg-types','os,library',
+                      '--parallel','1','--severity','HIGH,CRITICAL','--ignore-unfixed=false','--format','json',
+                      '--no-progress','--exit-code','0','--timeout','20m',ref,stdout=output,timeout=1320)
+              result = json.loads(report.read_text())
+              meta = result.get('Metadata') or {}
+              image = meta.get('ImageConfig') or {}
+              if result.get('ArtifactType')!='container_image' or meta.get('ImageID')!=config or (image.get('os'),image.get('architecture'))!=('linux','amd64'):
+                  raise SystemExit('Prometheus scan identity mismatch')
+              layers = meta.get('DiffIDs') or (image.get('rootfs') or {}).get('diff_ids')
+              if not isinstance(layers,list) or not layers or not all(re.fullmatch(r'sha256:[a-f0-9]{64}',v) for v in layers):
+                  raise SystemExit('Missing scanned filesystem identity')
+              counts, _ = scan.classify(result)
+              print('Prometheus registry image vulnerability counts:',counts)
+              if counts['critical'] or counts['fixable_high']:
+                  raise SystemExit('Prometheus image security gate blocked')
+          PY
+          AUTOGO_CI_STEP
       - name: Build and start local stack
         run: |
           python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'

@@ -11,6 +11,21 @@ def load(name,file):
 lab=load('lab','security-lab.py');scan=lab.scan;stage=load('stage','security-stage.py')
 
 class LabTests(unittest.TestCase):
+    def test_isolation_fixtures_and_safe_diagnostics(self):
+        sql,runner=lab.isolation_fixtures()
+        self.assertIn(b'second-customer@fixture.invalid',sql)
+        self.assertIn(b'unapproved-partner@fixture.invalid',sql)
+        prefix=b'Object.assign(process.env,'
+        self.assertTrue(runner.startswith(prefix))
+        values=json.loads(runner[len(prefix):runner.index(b'); await import')])
+        self.assertEqual(len(values),2);self.assertEqual(len(set(values.values())),2)
+        self.assertTrue(all(len(x)==48 for x in values.values()))
+        self.assertFalse(any(x.encode() in sql for x in values.values()))
+        wrapper=load('ci_wrapper','ci-private-run.py')
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'log';ok='AUTOGO_FIXTURE_FAILURE check=42 line=81 actual=403 expected=404 kind=assertion'
+            p.write_text('private diagnostic text\n'+ok+'\nAUTOGO_TEST_PHASE portable-api\nAUTOGO_TEST_PHASE arbitrary\n'+ok+' extra text\n')
+            self.assertEqual(wrapper.safe_diagnostics(p),[ok,'AUTOGO_TEST_PHASE portable-api'])
     def test_snapshot_no_private_files(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)/'root';dst=Path(d)/'snapshot';root.mkdir();dst.mkdir();(root/'api').mkdir()

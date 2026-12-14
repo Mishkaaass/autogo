@@ -205,7 +205,7 @@ This downloads public regional OpenStreetMap data, prepares an MLD graph and ena
 ### 3 · Metrics, logs and traces — optional observability
 
 > [!WARNING]
-> Optional Grafana had unresolved fixable high findings in earlier scans. It is not cleared for production; only run it locally with synthetic data if you accept that documented lab risk. Review [release risks](RELEASE-CANDIDATE.md) first. The core CI is not a clearance certificate for this entire extension.
+> The Prometheus recipe pins the reviewed 3.17.0 distroless AMD64 manifest. On ARM64, use AMD64 emulation or a Linux x86-64 environment for this extension. For an existing installation, do not downgrade or replace its TSDB blindly; back up and validate before a version change. Optional Grafana has unresolved fixable high findings. It is not cleared for production; only run it locally with synthetic data if you accept that documented lab risk. Review [release risks](RELEASE-CANDIDATE.md) first. The core CI is not a clearance certificate for this entire extension.
 
 ```bash
 bash scripts/monitoring.sh up

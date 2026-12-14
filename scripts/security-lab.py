@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Local defensive engineering lab. No arbitrary URL, real data, or real credentials."""
-import argparse, importlib.util, json, os, re, secrets, shutil, subprocess, sys, tempfile
+import argparse, hashlib, importlib.util, json, os, re, secrets, shutil, subprocess, sys, tempfile
 from pathlib import Path
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parent.parent
@@ -65,10 +65,16 @@ def snapshot(dst):
     if count<20:raise RuntimeError('Incomplete source snapshot')
     print(f'Isolated source snapshot: {count} files',flush=True)
 
-def logged(cmd,log,timeout=900):
+def logged(cmd,log,timeout=900,*,input_data=None):
     with log.open('wb') as out:
-        result=subprocess.run(cmd,cwd=ROOT,stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.STDOUT,timeout=timeout)
+        source={'stdin':subprocess.DEVNULL} if input_data is None else {'input':input_data}
+        result=subprocess.run(cmd,cwd=ROOT,stdout=out,stderr=subprocess.STDOUT,timeout=timeout,**source)
     print(('PASS' if result.returncode==0 else 'FAIL')+f': {log.stem} (exit {result.returncode}; private log: {log})',flush=True)
+    if result.returncode and log.name=='api-security.log':
+        with log.open('rb') as f:
+            f.seek(max(0,log.stat().st_size-65536))
+            for line in f.read().decode('utf-8',errors='replace').splitlines():
+                if re.fullmatch(r'AUTOGO_FIXTURE_FAILURE check=[0-9]{1,4} line=[0-9]{1,4} actual=[0-9]{1,3} expected=[0-9]{1,3} kind=(assertion|runtime)',line):print(line,flush=True)
     return result.returncode==0
 
 def gitleaks_scan(common,gle,src,mode,state):
@@ -119,6 +125,23 @@ def local_build(d,ref,context,fresh=False):
     refresh(d)
     return scan.image_id(d,ref)
 
+def isolation_fixtures():
+    """Create independent synthetic accounts. Call only in a fresh, isolated test DB."""
+    rows=[]
+    credentials={}
+    for email,name,role,key in (
+        ('second-customer@fixture.invalid','Second fixture customer','customer','AUTOGO_ISOLATION_PASSWORD'),
+        ('unapproved-partner@fixture.invalid','Unapproved fixture partner','provider','AUTOGO_UNAPPROVED_PASSWORD'),
+    ):
+        credentials[key]=secrets.token_hex(24)
+        salt=secrets.token_hex(16)
+        digest=hashlib.scrypt(credentials[key].encode(),salt=salt.encode(),n=16384,r=8,p=1,dklen=64).hex()
+        rows.append(f"('{email}','{name}','{role}','{salt}:{digest}',now())")
+    sql="BEGIN; INSERT INTO users(email,name,role,password_hash,verified_at) VALUES "+','.join(rows)+"; INSERT INTO partner_profiles(user_id,approved) SELECT id,false FROM users WHERE email='unapproved-partner@fixture.invalid'; COMMIT;"
+    # Transmit generated credentials through private stdin, not process arguments or Compose configuration.
+    runner="Object.assign(process.env,"+json.dumps(credentials)+"); await import('./security-lab.mjs');\n"
+    return sql.encode(),runner.encode()
+
 def run_lab(d,state,*,image_scan=True,active=False,api_only=False,db_candidate=False):
     # Unique scope prevents accidental use of normal AutoGo data or names.
     project='autogo-security-lab-'+secrets.token_hex(5)
@@ -149,7 +172,12 @@ def run_lab(d,state,*,image_scan=True,active=False,api_only=False,db_candidate=F
         for net in ('storage','application'):
             if scan.check.run(d+['network','inspect','--format','{{.Internal}}',project+'_'+net])!='true':raise RuntimeError('Lab network not internal')
         print('PASS: isolated synthetic stack; no published port or production volume',flush=True)
-        status.append(logged(compose+['exec','-T','api','node','security-lab.mjs'],state/'api-security.log',timeout=180))
+        print('AUTOGO_TEST_PHASE lab-fixture',flush=True)
+        fixture_sql,fixture_runner=isolation_fixtures()
+        with (state/'fixture-provision.log').open('wb') as out:
+            subprocess.run(compose+['exec','-T','db','psql','-X','-q','-w','-U','autogo_admin','-d','autogo','-v','ON_ERROR_STOP=1'],cwd=ROOT,input=fixture_sql,stdout=out,stderr=subprocess.STDOUT,check=True,timeout=30)
+        print('AUTOGO_TEST_PHASE lab-api',flush=True)
+        status.append(logged(compose+['exec','-T','api','node','--input-type=module','-'],state/'api-security.log',timeout=240,input_data=fixture_runner))
         if status[-1]:print((state/'api-security.log').read_text(),flush=True)
         if api_only:
             print('PARTIAL: API regression only; ZAP and image gate not run.',flush=True)
