@@ -52,7 +52,7 @@ test('checkout omits early exact-location sharing and preserves explicit pin sel
 test('matching shows an animated search state without imaginary partner markers',()=>{
  const search=readFileSync(new URL('../web/src/visit-experience.tsx',import.meta.url),'utf8');
  const css=readFileSync(new URL('../web/src/visit-experience.css',import.meta.url),'utf8');
- assert.match(search,/className="match-search-orbit"/);
+ assert.match(search,/className="match-search-orbit(?: [^"]*)?"/);
  assert.match(search,/not live positions of unassigned partners/);
  assert.match(css,/animation:match-orbit-wave/);
  assert.match(css,/prefers-reduced-motion:reduce/);
@@ -72,4 +72,26 @@ test('earnings separates captured net from pending and has selectable periods',(
  assert.match(s,/aria-label="Earnings period"/);assert.match(s,/money\(amounts\[period\]\)/);
  assert.match(s,/money\(s\.pending_cents\)/);assert.match(s,/money\(s\.fees_cents\)/);
  assert.match(s,/money\(s\.lifetime_cents\)/);assert.match(s,/No real funds or payouts/);
+});
+
+test('dispatch uses confirmed server receipt and real booking state, not timed fake assignment',()=>{
+ const store=readFileSync(new URL('../web/src/storefront.tsx',import.meta.url),'utf8');
+ const view=readFileSync(new URL('../web/src/visit-experience.tsx',import.meta.url),'utf8');
+ const card=readFileSync(new URL('../web/src/order-card.tsx',import.meta.url),'utf8');
+ const map=readFileSync(new URL('../web/src/map.tsx',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../web/src/visit-experience.css',import.meta.url),'utf8');
+ assert.match(store,/function booked\(id:string\)\{receivedBooking\.current=id/);
+ assert.match(store,/receivedBooking\.current===orderId\?<BookingReceived/);
+ assert.match(card,/const matching=role==='customer'&&o\.status==='requested'&&!upcoming/);
+ assert.match(card,/\['accepted','en_route'\]\.includes\(o\.status\)&&<PartnerMatched/);
+ assert.match(view,/className="dispatch-matched"/);assert.match(view,/requestAge\(o\.created_at,now\)/);
+ assert.match(map,/radar\.className='ag-dispatch-radar'/);assert.match(css,/\.searching-marker \.ag-dispatch-radar/);
+ assert.match(css,/animation:ag-spin 3\.8s/);assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+test('checkout only animates while a real submission is pending; scheduled bookings keep their separate view',()=>{
+ const checkout=readFileSync(new URL('../web/src/checkout.tsx',import.meta.url),'utf8');
+ const card=readFileSync(new URL('../web/src/order-card.tsx',import.meta.url),'utf8');
+ assert.match(checkout,/busy&&step===2&&<div className="dispatch-submit-feedback"/);
+ assert.match(card,/matching&&<MatchingSearch order=\{o\} now=\{now\}/);
 });

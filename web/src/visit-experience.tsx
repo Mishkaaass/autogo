@@ -2,18 +2,25 @@ import {useRef,useState} from 'react';
 import type {Order} from './api';
 import {AREAS,StreetMap} from './map';
 import type {Pin} from './map';
-import {Icon,errorText} from './ui';
+import {Icon,errorText,money} from './ui';
 import {jpeg} from './commerce';
-export function MatchingSearch({order:o}:{order:Order}){
+function SearchBeacon(){return <div className="match-search-orbit dispatch-beacon" aria-hidden="true"><i/><i/><i/><span className="match-sweep"/><span className="match-search-core"><Icon name="pin" size={25}/></span></div>;}
+function DispatchSteps({reading=false}:{reading?:boolean}){return <ol className="dispatch-steps" aria-label="Booking progress"><li className="dispatch-done"><span><Icon name="check" size={15}/></span><div><b>Request received</b><small>Booking saved</small></div></li><li className="dispatch-current" aria-current="step"><span><i/></span><div><b>{reading?'Opening booking':'Finding a partner'}</b><small>{reading?'Connecting to server':'Waiting for acceptance'}</small></div></li><li><span>3</span><div><b>Partner assigned</b><small>Live tracking</small></div></li></ol>;}
+export function BookingReceived({onRefresh}:{onRefresh:()=>void}){return <section className="dispatch-received" aria-label="Booking request received"><div className="dispatch-received-check" aria-hidden="true"><Icon name="check" size={42}/></div><span className="dispatch-kicker">REQUEST RECEIVED</span><h2 role="status">Your booking is saved</h2><p>Opening the latest booking status. You don't need to submit it again.</p><div className="dispatch-indeterminate" aria-hidden="true"><i/></div><DispatchSteps reading/><button type="button" className="button outline" onClick={onRefresh}>Refresh booking status</button></section>;}
+function requestAge(start:string,now:number){const t=Date.parse(start);if(!Number.isFinite(t))return '—';const n=Math.max(0,Math.floor((now-t)/1000));if(n>=3600)return Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m';return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+export function MatchingSearch({order:o,now}:{order:Order;now:number}){
  const destination:Pin=typeof o.lng==='number'&&typeof o.lat==='number'?[o.lng,o.lat]:(AREAS[o.area]??AREAS['Tel Aviv demo']);
- return <section className="match-experience matching-v2 matching-v3" aria-label="Finding a service partner">
-  <header className="match-top" role="status"><span className="match-live"><i/> BOOKING CONFIRMED</span><h2>Finding a nearby service partner</h2><p>Searching for a match in {o.area.replace(' demo','')}.</p></header>
-  <div className="match-dispatch-card"><div className="match-search-orbit" aria-hidden="true"><i/><i/><i/><span className="match-sweep"/><span className="match-search-core"><Icon name="pin" size={25}/></span></div><div><span className="match-dispatch-kicker">MATCHING IN PROGRESS</span><b>Waiting for a partner to accept</b><p>Your request is available to approved partners. We'll take you to live tracking as soon as someone accepts.</p></div></div>
-  <div className="match-map-wrap"><StreetMap destination={destination} approximate={!o.pin_confirmed} cityPreview={AREAS[o.area]} searching/></div>
-  <div className="match-booking-summary"><span className="match-summary-icon"><Icon name="car" size={22}/></span><div><small>YOUR BOOKING</small><b>{o.service_name}</b><span>{o.address??o.area.replace(' demo','')}</span></div></div>
-  <div className="match-progress"><span className="done"><Icon name="check" size={14}/> Booked</span><span className="current">Matching</span><span>On the way</span></div>
-  <small className="radar-disclaimer">Search animation indicates a pending request, not live positions of unassigned partners.</small>
+ return <section className="match-experience matching-v4" aria-label="Finding a service partner">
+  <header className="dispatch-hero" role="status"><div className="dispatch-hero-top"><span className="dispatch-confirmed"><span className="dispatch-check"><Icon name="check" size={15}/></span> REQUEST RECEIVED</span><span className="dispatch-live"><i/> SEARCHING</span></div><div className="dispatch-hero-body"><div><span className="dispatch-kicker">AUTOGO · LIVE MATCHING</span><h2>Finding your service partner<span className="dispatch-dots" aria-hidden="true"><i/><i/><i/></span></h2><p>Looking for a partner for your visit in <b>{o.area.replace(' demo','')}</b>.</p></div><SearchBeacon/></div></header>
+  <div className="dispatch-map-card"><div className="dispatch-map-header"><div><Icon name="pin" size={19}/><div><b>Your service area</b><small>{o.area.replace(' demo','')}</small></div></div><div className="dispatch-age"><small>Request open</small><b aria-live="off">{requestAge(o.created_at,now)}</b></div></div><div className="match-map-wrap"><StreetMap destination={destination} approximate={!o.pin_confirmed} cityPreview={AREAS[o.area]} searching/></div><div className="dispatch-map-footer"><div className="dispatch-indeterminate" aria-hidden="true"><i/></div><span>Waiting for a partner to accept</span><small>Search animation only · not live positions of unassigned partners.</small></div></div>
+  <DispatchSteps/>
+  <div className="dispatch-booking-summary"><span className="match-summary-icon"><Icon name="car" size={26}/></span><div><small>YOUR BOOKING</small><b>{o.service_name}</b><span>{o.address??o.area.replace(' demo','')}</span></div><div className="dispatch-total"><small>Test total</small><b>{money(o.price_cents)}</b></div></div>
+  <p className="dispatch-hint"><Icon name="shield" size={16}/> Your booking updates automatically when a partner accepts. You can also return to it from Bookings.</p>
  </section>;
+}
+export function PartnerMatched({order:o}:{order:Order}){
+ const name=o.provider_name??'Your service partner';
+ return <section className="dispatch-matched" role="status" aria-label="Partner assigned"><span className="dispatch-match-check"><Icon name="check" size={26}/></span><div className="dispatch-matched-info"><span className="dispatch-kicker">MATCH FOUND</span><h2>{name} accepted your booking</h2><p>{o.status==='en_route'?'Your partner is on the way.':'Your partner is getting ready for the visit.'}</p>{o.provider_rating!=null&&<small>★ {o.provider_rating.toFixed(1)}{o.provider_review_count!=null?' · '+o.provider_review_count+' reviews':''}</small>}</div><span className="dispatch-assigned"><i/> Assigned</span></section>;
 }
 export function JobWork({order:o,busy,action}:{order:Order;busy:boolean;action:(path:string,data:unknown)=>Promise<boolean>}){
  const [uploading,setUploading]=useState(false),[error,setError]=useState('');const uploadLock=useRef(false);

@@ -7,7 +7,7 @@ import {TrackingMap} from './journey-map';
 import {OrderChat} from './platform';
 import {CommercePanel} from './commerce';
 import {appointment,jobGroup,elapsed} from './booking';
-import {MatchingSearch,JobWork} from './visit-experience';
+import {MatchingSearch,PartnerMatched,JobWork} from './visit-experience';
 import {durationLabel} from './visit-policy';
 import {ContactActions,BookingSupport,PartnerNavigation} from './service-tools';
 import {AREAS,StreetMap} from './map';
@@ -26,12 +26,14 @@ export function OrderCard({order:o,role,mutate,refresh,acceptDisabled=false}:{or
  const serviceMinutes=elapsed(o.work_started_at??o.before_at??o.service_started_at,o.completed_at?Date.parse(o.completed_at):now);
  const recordedDuration=demo?`Demo visit · estimated real service ${durationLabel(o.duration_minutes)}`:serviceMinutes!==null?`Service time · ${serviceMinutes} min`:null;
  const canChat=tracking&&(provider||!!o.provider_name);
- return <article id={`booking-${o.id}`} tabIndex={-1} className={`order-card guided-order ${tracking?'guided-active':''} ${provider?'partner-card':role==='customer'?'customer-card':''} ${available?'offer-card':''}`}>
+ const matching=role==='customer'&&o.status==='requested'&&!upcoming;
+ return <article id={`booking-${o.id}`} tabIndex={-1} className={`order-card guided-order ${tracking?'guided-active':''} ${provider?'partner-card':role==='customer'?'customer-card':''} ${available?'offer-card':''} ${matching?'dispatch-order':''}`}>
   {!tracking&&!(role==='customer'&&o.status==='requested'&&!upcoming)&&<div className="order-head"><span className="service-icon"><Icon name={o.service_id} size={25}/></span><div className="grow"><span className="eyebrow">{available?'NEW JOB':closed?'BOOKING RECORD':upcoming?'UPCOMING VISIT':headings[o.status]}</span><h3>{o.service_name}</h3><span className="muted small">#{o.id.slice(0,8).toUpperCase()}</span></div><StatusTag status={o.status}/></div>}
+  {role==='customer'&&tracking&&['accepted','en_route'].includes(o.status)&&<PartnerMatched order={o}/>}
   {tracking&&!(provider&&o.status==='in_service')&&<TrackingMap order={o} role={role}/>}
   {tracking&&!provider&&<ContactActions order={o} role={role}/>}
   {provider&&tracking&&o.status!=='in_service'&&<PartnerNavigation order={o}/>} 
-  {role==='customer'&&o.status==='requested'&&!upcoming&&<MatchingSearch order={o}/>}
+  {matching&&<MatchingSearch order={o} now={now}/>}
   {role==='customer'&&o.status==='completed'&&<div className="visit-complete"><span className="offer-icon"><Icon name="check" size={30}/></span><h2>Your car is ready</h2><p>Thanks for booking with AutoGo.</p></div>}
   {demo&&role==='admin'&&<div className="inline-info">Simulated visit · {headings[o.status]} · not a real location report.</div>}
   {available?<OfferSummary order={o}/>:provider&&tracking&&o.status!=='in_service'?<AssignedDetails order={o}/>:provider&&!tracking&&o.provider_net_cents!=null&&o.status!=='cancelled'&&<div className="partner-job-money"><span>{o.payment_status==='captured'?'Earned after fees (test)':o.payment_status==='legacy'?'Booking value':'You earn after fees (test)'}</span><b>{money(o.provider_net_cents)}</b></div>}
