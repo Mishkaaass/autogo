@@ -138,8 +138,86 @@ Prometheus includes rules for unavailable scrapes, sustained latency/error spike
 
 **Run locally. No cloud account, payment account or API key required.** Internet is needed for downloads. Linux x86-64 is the validated baseline; macOS and Windows are compatibility paths.
 
-1. Prepare [Linux](docs/RUNBOOK.md#install-and-run), [macOS](docs/RUNBOOK.md#install-and-run) or [Windows / WSL 2](docs/RUNBOOK.md#install-and-run) using the platform-specific instructions. You need Docker + Compose, Git, Bash, Python 3, OpenSSL and GNU timeout.
-2. Use a fresh, isolated environment. Clone and start:
+### 1. Choose your operating system
+
+Click your operating system to expand the complete setup instructions. Choose only one path.
+
+<details>
+<summary><strong>🐧 Linux — Ubuntu / Debian (recommended)</strong></summary>
+
+Install Docker Engine and the Compose plugin using the [official Docker Engine instructions](https://docs.docker.com/engine/install/). Start the daemon if needed and install the host tools:
+
+```bash
+sudo systemctl start docker
+sudo apt update
+sudo apt install -y git python3 openssl curl coreutils util-linux ca-certificates
+
+docker --version
+docker compose version
+```
+
+If `docker info` reports a permission error but `sudo docker info` works, set the project helper's explicit sudo mode:
+
+```bash
+export DOCKER_SUDO=1
+```
+
+Otherwise leave `DOCKER_SUDO` unset. Do not run the entire project as root or weaken Docker socket permissions. Continue to **[Clone and start](#2-clone-and-start)** below.
+
+</details>
+
+<details>
+<summary><strong>🍎 macOS — Intel / Apple Silicon</strong></summary>
+
+1. Install [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/) and open it until the engine is running. Install [Homebrew](https://brew.sh/) if you do not already have it.
+2. In Terminal, install the GNU compatibility tools (the launch scripts use GNU `timeout`):
+
+```bash
+brew install git python coreutils openssl@3
+export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
+docker info
+docker compose version
+```
+
+3. On Intel, try the core stack directly. On Apple Silicon, pinned Linux images may require AMD64 emulation. If needed, enable the Docker Desktop emulation option and try:
+
+```bash
+export DOCKER_DEFAULT_PLATFORM=linux/amd64
+```
+
+4. Continue to **[Clone and start](#2-clone-and-start)**. Do not set `DOCKER_SUDO=1` for the normal Docker Desktop setup.
+
+The native macOS and ARM64 paths are not release-tested. Image compatibility, GNU/Linux-only utilities and Unix socket paths can differ. Use a Linux x86-64 VM for the full routing/security lab or if the core build cannot resolve its pinned images (x86-64 emulation on Apple Silicon can be slower).
+
+</details>
+
+<details>
+<summary><strong>🪟 Windows 10 / 11 — WSL 2 + Docker Desktop</strong></summary>
+
+Open PowerShell as administrator and install Ubuntu for WSL 2 if it is not already installed:
+
+```powershell
+wsl --install -d Ubuntu
+wsl --list --verbose
+```
+
+Restart if Windows requests it. Install [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/), select the WSL 2 engine, and enable WSL integration for Ubuntu in Docker Desktop settings. Open the **Ubuntu terminal**, not PowerShell, for the remaining commands:
+
+```bash
+sudo apt update
+sudo apt install -y git python3 openssl curl coreutils util-linux ca-certificates
+cd ~
+docker info
+docker compose version
+```
+
+Continue to **[Clone and start](#2-clone-and-start)** in the Linux filesystem (for example `~/projects`, not `/mnt/c`). Open `http://localhost:8080` in the Windows browser after startup. Do not install a second Docker daemon in WSL if Desktop integration is working. The WSL path is a compatibility recipe, not an independently tested Windows release.
+
+</details>
+
+### 2. Clone and start
+
+Once the prerequisites above are ready, run these commands in your terminal (Ubuntu terminal under WSL). Use a fresh, isolated environment:
 
 ```bash
 git clone https://github.com/Mishkaaass/autogo.git
@@ -157,6 +235,8 @@ On Linux only, use `export DOCKER_SUDO=1` if Docker requires sudo. The launcher 
 `http://localhost:8080`
 
 </div>
+
+### 3. Sign in
 
 Read the generated local demo password privately:
 
