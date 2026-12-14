@@ -4,22 +4,20 @@
 
 ### Car care, wherever you are.
 
-**One booking. One visit. Three connected experiences.**
+**A real product idea. An end-to-end software platform.**
 
-A runnable automotive service marketplace connecting customers, service partners and operations — from choosing a service to completing the visit and downloading a receipt.
+Book mobile car services, connect with a service partner, follow the visit and receive proof of completion. Behind the experience is a local engineering lab built to explore reliable transactions, event delivery, observability, security and recovery.
 
 [![AutoGo CI](https://github.com/Mishkaaass/autogo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/ci.yml)
 [![Security Lab](https://github.com/Mishkaaass/autogo/actions/workflows/security-lab.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/security-lab.yml)
 [![Portable release](https://github.com/Mishkaaass/autogo/actions/workflows/portable-release.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/portable-release.yml)
-
 [![Release](https://img.shields.io/badge/release-v1.0.0-14775f?style=flat-square)](https://github.com/Mishkaaass/autogo/releases/tag/v1.0.0)
-[![License](https://img.shields.io/badge/license-source--available%20evaluation-334155?style=flat-square)](LICENSE)
 
-<a href="docs/media/drive.gif"><img src="docs/media/drive.gif" width="660" alt="Animated AutoGo product concept: select services, book, accept, track and complete a visit" /></a>
+<a href="docs/media/drive.gif"><img src="docs/media/drive.gif" width="660" alt="Animated AutoGo walkthrough: choose a service, book, match, track and complete" /></a>
 
-*Product illustration · [Open the original animation](docs/media/drive.gif)*
+*Illustrated product walkthrough · [Open animation](docs/media/drive.gif)*
 
-[**Quick start**](#quick-start) · [**Try a booking**](#try-a-booking) · [**Architecture**](#system-architecture) · [**Gallery**](#product-gallery) · [**Engineering lab**](#engineering-lab)
+[**Run the app**](#quick-start) · [**How it works**](#system-architecture) · [**Why this stack**](#why-each-technology-exists) · [**Operate & debug**](#operate-and-debug) · [**Engineering lab**](#engineering-lab)
 
 </div>
 
@@ -27,171 +25,37 @@ A runnable automotive service marketplace connecting customers, service partners
 
 ## The problem AutoGo solves
 
-Car maintenance shouldn't require visiting several workshops, coordinating appointments and losing hours of the day. AutoGo brings automotive services to the customer's location: combine services, confirm a price, request a visit, follow the assigned partner and receive proof of completion.
+Car care often means visiting workshops, coordinating appointments and losing hours. AutoGo brings several services to the customer's location in a single visit, with a server-verified price and a shared view of progress.
 
-I built AutoGo to explore the engineering behind a complete marketplace, not just its interface. The challenge is keeping bookings, assignments, payments, location privacy and asynchronous events consistent when requests are retried, partners compete for a job or a service fails.
+I built AutoGo to understand what happens **behind the booking button**: how to prevent duplicate orders, assign exactly one partner, deliver events reliably, investigate failures and recover without discarding business data.
 
 | Customer | Service partner | Operations |
 | :--- | :--- | :--- |
-| Choose services, confirm a pin and book | Review offers, accept a job and navigate | Monitor bookings and partner activity |
-| Follow matching, arrival and service progress | Capture before/after photos and complete work | Manage approvals, support and operational health |
-| Inspect photos, download receipt and rate | View earnings, fees and service reports | Investigate events, metrics and failures |
+| Book, track, inspect photos, download a test receipt | Accept, navigate, document work, view earnings and download service reports | Manage approvals, support, bookings and operational health |
 
 > [!IMPORTANT]
-> **Local evaluation only.** Payments and seeded journeys are simulated. Use fictional addresses and test photos. The service binds to loopback; do not publish it through a tunnel. Commercial use requires a separate agreement. See [license](LICENSE) and [known limitations](docs/RELEASE-CANDIDATE.md).
+> **Local evaluation only.** Payments and seeded journeys are simulated. Use fictional data, keep the loopback binding and do not expose the demo publicly. Review [known risks](docs/RELEASE-CANDIDATE.md) and the [evaluation license](LICENSE).
 
 ## System architecture
 
 <div align="center">
-  <a href="docs/media/architecture.jpg"><img src="docs/media/architecture.jpg" width="100%" alt="AutoGo architecture: customer experience, application core, data, events and operations" /></a>
-  <p><em>Illustrated platform overview · <a href="docs/ENGINEERING-GUIDE.md#system-architecture">precise system diagram</a></em></p>
+  <a href="docs/media/architecture.jpg"><img src="docs/media/architecture.jpg" width="100%" alt="AutoGo illustrated system architecture: clients, application, data and events, operations" /></a>
 </div>
 
-<div align="center">
+*Illustrative overview. See the [exact system diagram](docs/ENGINEERING-GUIDE.md#system-architecture). The core is a modular monolith with optional infrastructure, not a collection of business microservices.*
 
-[![React](https://img.shields.io/badge/React-PWA-149eca?style=flat-square&logo=react&logoColor=white)](web/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-full%20stack-3178c6?style=flat-square&logo=typescript&logoColor=white)](api/)
-[![NestJS](https://img.shields.io/badge/NestJS-API-e0234e?style=flat-square&logo=nestjs&logoColor=white)](api/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-data-4169e1?style=flat-square&logo=postgresql&logoColor=white)](db/)
-[![Kafka](https://img.shields.io/badge/Kafka-events-231f20?style=flat-square&logo=apachekafka&logoColor=white)](events/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ed?style=flat-square&logo=docker&logoColor=white)](compose.yaml)
+### Follow one booking
 
-</div>
-
-| Core component | Why it exists |
+| Step | What actually happens |
 | :--- | :--- |
-| React PWA + Nginx | Responsive interfaces, static assets, HTTP/WebSocket proxy and local-only entry point. |
-| NestJS | Server-owned pricing, authentication, assignment, scheduling and booking transitions. |
-| PostgreSQL | Transactional source of truth for orders, payments, evidence and persisted events. |
-| WebSockets + refresh | Authorized live state updates and reconnection recovery. |
-
-**Optional:** Kafka/Python for event processing; MapLibre, OpenStreetMap and OSRM for maps and road routing; Prometheus, Grafana, Loki and Tempo for observability; Terraform/AWS mock lab.
-
-The backend is a modular monolith with optional workers, not independently deployed business microservices. Kafka does not own booking or payment state.
-
-[Detailed architecture, component rationale and repository map →](docs/ENGINEERING-GUIDE.md#system-architecture)
-
-## Quick start
-
-No paid account, cloud credentials, payment processor or API key required. Internet access is needed for builds and downloads. Linux x86-64 is the validated baseline; macOS and Windows are compatibility paths, not independently tested releases.
-
-### 1. Prepare your operating system
+| **1 · Request** | React sends the service selection and confirmed location through Nginx to NestJS. The API validates identity, price and booking rules. |
+| **2 · Commit** | PostgreSQL saves the booking, items, test payment and status event in one transaction. A database trigger records the outbox event in that same transaction. |
+| **3 · Match** | Approved partners see the request. Row locks serialize competing acceptances. Only the assigned partner receives the exact location when needed. |
+| **4 · Track & complete** | WebSocket invalidations trigger authorized refreshes. OSRM can provide road geometry; required work steps and photos gate completion and simulated payment capture. |
+| **5 · Observe** | With the event and monitoring extensions enabled, workers deliver the status events, dashboards expose backlog and errors, and operators can investigate requests. |
 
 <details>
-<summary><strong>Linux · Ubuntu / Debian (recommended)</strong></summary>
-
-Install [Docker Engine with Compose](https://docs.docker.com/engine/install/), then:
-
-```bash
-sudo systemctl start docker
-sudo apt update
-sudo apt install -y git python3 openssl curl coreutils util-linux ca-certificates
-docker compose version
-docker info
-```
-
-If Docker works only with sudo, set `export DOCKER_SUDO=1` before running the project scripts. Do not weaken Docker socket permissions.
-
-</details>
-
-<details>
-<summary><strong>macOS · Intel / Apple Silicon</strong></summary>
-
-Start [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) and use [Homebrew](https://brew.sh/):
-
-```bash
-brew install git python coreutils openssl@3
-export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
-docker compose version
-docker info
-```
-
-Apple Silicon may require AMD64 emulation. See the [full compatibility recipe](docs/RUNBOOK.md#install-and-run). Leave sudo mode unset with Docker Desktop.
-
-</details>
-
-<details>
-<summary><strong>Windows 10 / 11 · WSL 2</strong></summary>
-
-Install Ubuntu under WSL 2 from administrator PowerShell if needed:
-
-```powershell
-wsl --install -d Ubuntu
-wsl --list --verbose
-```
-
-Enable Ubuntu integration in [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/). Then, in the **Ubuntu terminal**:
-
-```bash
-sudo apt update
-sudo apt install -y git python3 openssl curl coreutils util-linux ca-certificates
-cd ~
-docker compose version
-docker info
-```
-
-Clone inside the Linux filesystem, not under `/mnt/c`. See [full Windows instructions](docs/RUNBOOK.md#install-and-run).
-
-</details>
-
-### 2. Clone and start
-
-Use a fresh, dedicated local environment. Optional modules share the Compose project name and local state; do not run against an unrelated existing deployment.
-
-```bash
-git clone https://github.com/Mishkaaass/autogo.git
-cd autogo
-bash scripts/start.sh
-```
-
-The launcher generates private credentials, builds images, applies migrations and waits for health checks. No host Node.js or PostgreSQL install is required.
-
-```bash
-curl --fail http://127.0.0.1:8080/api/health
-```
-
-<div align="center">
-
-### [Open AutoGo ↗](http://localhost:8080)
-
-`http://localhost:8080`
-
-</div>
-
-### 3. Sign in
-
-The four seeded accounts share a randomly generated **local demo password**. Read it privately in the project directory:
-
-```bash
-sed -n 's/^DEMO_PASSWORD=//p' .env
-```
-
-| Role | Demo account |
-| :--- | :--- |
-| Customer | `customer@autogo.test` |
-| Partner | `provider@autogo.test` |
-| Second partner | `provider2@autogo.test` |
-| Operations admin | `admin@autogo.test` |
-
-Never share the password or `.env`. Use separate browser profiles for each role.
-
-[Full installation, prerequisites and troubleshooting →](docs/RUNBOOK.md)
-
-## Try a booking
-
-<div align="center">
-  <a href="docs/media/journey.gif"><img src="docs/media/journey.gif" width="620" alt="Illustrated customer-to-partner booking journey" /></a>
-</div>
-
-| Step | What to do |
-| :--- | :--- |
-| **01 · Book** | As the customer, select Exterior wash and Interior detailing. Try `AUTOGO10`, confirm fictional vehicle/location details and place a test booking. |
-| **02 · Match** | Watch the acknowledgement and search radar. In a separate partner profile, accept the job. Assignment comes from the server. |
-| **03 · Track** | Follow the seeded journey (about one minute). Enable private OSRM for road-following simulation. Without a valid route, the countdown continues without invented movement. |
-| **04 · Complete** | Upload a synthetic before photo, start work, finish work, upload an after photo and complete the job. |
-| **05 · Review** | Inspect both photos, download the test receipt or partner PDF report, leave a rating and inspect the booking in Operations. |
-
-**Expected result:** one assigned partner, consistent state across interfaces, persisted service evidence, server-calculated amounts and no real charge.
+<summary><strong>See the transaction and booking lifecycle in code</strong></summary>
 
 ```mermaid
 stateDiagram-v2
@@ -205,9 +69,144 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-*The animation is illustrative, not a screen recording.*
+[Order transactions and assignment](api/src/orders.ts) · [Database transaction wrapper](api/src/db.ts) · [Outbox trigger](db/009-service-operations.sql) · [Live invalidation](api/src/live.ts)
 
-[Complete hands-on scenarios and alternative flows →](docs/RUNBOOK.md#try-it-yourself)
+</details>
+
+### Why each technology exists
+
+Each component has a specific job. The goal is not to collect technologies, but to choose a tool for each responsibility.
+
+| Technology | Why I used it |
+| :--- | :--- |
+| **React · TypeScript · Vite · PWA** | One responsive interface system for three roles, typed contracts and a fast build. |
+| **NestJS · TypeScript** | Centralize pricing, authorization, assignment and domain rules on the server, rather than trusting the browser. |
+| **PostgreSQL / SQL** | Orders, payments and assignments are related data. Transactions, constraints and locks protect correctness even under concurrent requests. SQL also supports earnings summaries without making the browser calculate authoritative totals. |
+| **Nginx · WebSockets** | Serve the app and proxy the API behind one local entry point. Notify authorized screens when server state changes; refresh after reconnect. |
+| **Kafka · Python** | Separate event delivery from the booking transaction. Independent relay, audit and analytics workers can catch up without making the customer wait for consumers. |
+| **MapLibre · OpenStreetMap · OSRM** | Render maps, use public road data and calculate road geometry locally. No paid routing API; no invented vehicle movement when a route is unavailable. |
+| **Prometheus · Grafana · Loki · Tempo** | Detect problems, visualize operational health, find a specific failed request and inspect where its time was spent. |
+| **Docker Compose · GitHub Actions** | Build isolated local services, keep networking explicit, and repeatedly test the same deployment recipes in CI. |
+| **Terraform / AWS** | Explore network, runtime and database infrastructure design with mock-provider tests, without creating billable cloud resources. |
+
+The core works without Kafka, OSRM or external telemetry. Those are explicit extensions. Start simple; add infrastructure where it solves a real problem.
+
+### Why SQL and Kafka work together
+
+<div align="center">
+  <a href="docs/media/events.gif"><img src="docs/media/events.gif" width="100%" alt="Animated flow from transactional outbox through Kafka to independent consumers" /></a>
+</div>
+
+**PostgreSQL answers: what is true right now?**  
+**Kafka answers: how can independent consumers receive what happened?**
+
+Suppose the database commits a booking but the broker is temporarily unavailable. Publishing directly as a second, unrelated write risks losing the event. AutoGo instead records the business event and outbox together.
+
+```mermaid
+flowchart TB
+    A["Booking transaction"] --> B[("PostgreSQL: order + event + outbox")]
+    B --> C["Python relay: retry / broker ACK"]
+    C --> D["Kafka (optional)"]
+    D --> E["Audit worker"]
+    D --> F["Analytics worker"]
+    E --> G[("Durable consumer receipts")]
+    F --> G
+```
+
+The relay retries unacknowledged events. Consumers validate messages, save unique receipts before committing offsets, and isolate invalid records through a dead-letter flow. This is **at-least-once delivery with idempotent durable effects**, not exactly-once transport or multi-broker high availability.
+
+[Outbox SQL](db/009-service-operations.sql) · [Delivery and receipt schema](db/011-kafka-stream.sql) · [Python workers](events/worker.py) · [Event verification](scripts/kafka.sh)
+
+## Operate and debug
+
+Imagine a customer says: **"My booking is taking too long."** Looking at a container's logs alone may not explain the problem. The optional observability stack provides complementary views:
+
+| Tool | Question it answers | AutoGo example |
+| :--- | :--- | :--- |
+| **Prometheus** | Is something wrong? | Scrape API metrics every 5 seconds; track errors, p95 latency and Kafka backlog. |
+| **Grafana** | What is happening across the system? | View operations, security and SRE dashboards together. |
+| **Loki** | What happened on this request? | Search safe structured logs by server-generated request/trace ID. |
+| **Tempo** | Where was time spent? | Inspect HTTP, database transaction/query and OSRM client spans. |
+
+**An example investigation:** open the Grafana dashboard when latency rises; take the response's `X-Request-ID`, remove its hyphens, find the related Loki log and inspect the Tempo trace. A database timeout or routing failure can then be investigated rather than guessed.
+
+Prometheus includes rules for unavailable scrapes, sustained latency/error spikes, worker health, delayed events and telemetry loss. The local p95 alert is configured at 500 ms with traffic and duration guards. Diagnostic export is bounded, asynchronous and best effort; it is not the financial ledger or full Kafka distributed tracing.
+
+[Live operations configuration](monitoring/) · [Alert rules](monitoring/alerts.yml) · [Request investigation guide](docs/SRE-RELIABILITY.md)
+
+## Quick start
+
+**Run locally. No cloud account, payment account or API key required.** Internet is needed for downloads. Linux x86-64 is the validated baseline; macOS and Windows are compatibility paths.
+
+1. Prepare [Linux](docs/RUNBOOK.md#install-and-run), [macOS](docs/RUNBOOK.md#install-and-run) or [Windows / WSL 2](docs/RUNBOOK.md#install-and-run) using the platform-specific instructions. You need Docker + Compose, Git, Bash, Python 3, OpenSSL and GNU timeout.
+2. Use a fresh, isolated environment. Clone and start:
+
+```bash
+git clone https://github.com/Mishkaaass/autogo.git
+cd autogo
+bash scripts/start.sh
+curl --fail http://127.0.0.1:8080/api/health
+```
+
+On Linux only, use `export DOCKER_SUDO=1` if Docker requires sudo. The launcher generates private credentials, builds the images, applies migrations and checks readiness. Do not run it over an unrelated existing stack.
+
+<div align="center">
+
+### [Open AutoGo ↗](http://localhost:8080)
+
+`http://localhost:8080`
+
+</div>
+
+Read the generated local demo password privately:
+
+```bash
+sed -n 's/^DEMO_PASSWORD=//p' .env
+```
+
+| Role | Demo account |
+| :--- | :--- |
+| Customer | `customer@autogo.test` |
+| Partner | `provider@autogo.test` |
+| Second partner | `provider2@autogo.test` |
+| Operations | `admin@autogo.test` |
+
+Use separate browser profiles for the roles. Never share the password, `.env` or private data.
+
+<details>
+<summary><strong>Enable the optional platform labs</strong></summary>
+
+From the isolated project root, with the core already running:
+
+| Extension | Start | Verify |
+| :--- | :--- | :--- |
+| Kafka | `bash scripts/kafka.sh up` | `bash scripts/kafka.sh verify` |
+| OSRM | `bash scripts/private-routing.sh up` | `bash scripts/private-routing.sh status` |
+| Monitoring | `bash scripts/monitoring.sh up` | `bash scripts/monitoring.sh verify` |
+| Logs & traces | `bash scripts/sre.sh up` | `bash scripts/sre.sh verify` |
+| AWS mock lab | `bash scripts/cloud-lab.sh static` | `bash scripts/cloud-lab.sh verify` |
+
+Kafka verification needs at least one booking event. Routing requires additional public map data. Local address/model catalogs have limited coverage; missing or ambiguous entries require manual input. Earlier Grafana scans found unresolved fixable HIGH findings. Monitoring is an optional isolated lab, not production-cleared.
+
+Follow the [full extension prerequisites and order](docs/RUNBOOK.md#optional-platform-labs), [catalog preparation](docs/RUNBOOK.md#optional-offline-address-and-vehicle-model-catalogs) and [known risks](docs/RELEASE-CANDIDATE.md).
+
+</details>
+
+## Try a booking
+
+<div align="center">
+  <a href="docs/media/journey.gif"><img src="docs/media/journey.gif" width="620" alt="Illustrated booking and service journey" /></a>
+</div>
+
+1. **Customer:** select two services, try promo `AUTOGO10`, enter fictional details, confirm a map pin and submit a test booking.
+2. **Partner:** accept the request in a separate browser profile. Watch the customer search state switch to assigned tracking.
+3. **Visit:** follow the roughly one-minute seeded demo. With valid private OSRM geometry, the simulated car follows roads; otherwise there is a countdown without invented movement.
+4. **Complete:** upload synthetic before/after photos around the explicit start and finish actions, then complete the job.
+5. **Review:** inspect the receipt PDF, partner report and earnings, rate the visit and review the booking in Operations.
+
+*Animation is illustrative, not a recording. No real charge or real GPS in the seeded journey.*
+
+[Full evaluation scenarios →](docs/RUNBOOK.md#try-it-yourself)
 
 ## Product gallery
 
@@ -243,71 +242,51 @@ stateDiagram-v2
 
 </details>
 
-<sub>Actual browser captures use synthetic data and show earlier builds; the current UI has evolved. GitHub controls GIF autoplay according to viewer and device preferences.</sub>
+<sub>Real browser captures use fictional data and show earlier development builds. The current runnable app has evolved. GIF playback follows GitHub's viewer/device motion preferences.</sub>
 
 ## Engineering lab
 
-Explore how the application behaves when something goes wrong, not only when the happy path works.
-
-| Experiment | Engineering concept |
-| :--- | :--- |
-| Two partners accept one job | Transactional assignment and concurrency control |
-| Retry after a lost response | Idempotency and request fingerprints |
-| Change a price or skip service steps | Authoritative validation and guarded transitions |
-| Access from an unassigned partner | Role and object-level authorization |
-| Observe event retries and worker recovery | At-least-once delivery, durable receipts and idempotent consumers |
-
-### Optional platform extensions
-
 <div align="center">
-  <a href="docs/media/events.gif"><img src="docs/media/events.gif" width="100%" alt="Animated transactional outbox, Kafka relay and consumers" /></a>
+  <a href="docs/media/trust.gif"><img src="docs/media/trust.gif" width="100%" alt="Animated security verification, testing and recovery" /></a>
 </div>
 
-| Extension | Capability |
+A successful demo is only the beginning. The real engineering questions appear when something fails.
+
+| Try this in an isolated demo | Design / expected result |
 | :--- | :--- |
-| Kafka | Transactional outbox relay, audit/analytics consumers and delivery verification. |
-| OSRM | Private road geometry from public regional OSM data; no live traffic. |
-| Local catalogs | Building matching, street suggestions and brand-specific vehicle models; optional aggregate import, manual fallback. |
-| Observability | Prometheus metrics, Grafana dashboards, Loki logs and Tempo traces. |
-| Terraform / AWS | Mock-provider tests; no actual cloud resources or charges. |
+| Two partners accept one request | Row lock and guarded state transition; one assignment wins. |
+| Retry after the booking response is lost | Stable request key + fingerprint; the same request returns the existing booking. |
+| Stop an analytics consumer | Booking writes remain independent; pending delivery is visible and the consumer can catch up. |
+| Replay a valid event | Unique durable receipt prevents duplicate effects. |
+| Try another partner's order or skip work steps | Server-side authorization and business rules reject invalid operations. |
+| Restore a private backup | Isolated restore drill verifies recovery without replacing the running database. |
 
-The core runs without these extensions. Optional services require additional resources. Earlier Grafana scans reported unresolved fixable high findings; monitoring remains an isolated evaluation lab.
+### How the project is verified
 
-[Enable and verify the extensions →](docs/RUNBOOK.md#optional-platform-labs) · [Prepare catalogs →](docs/RUNBOOK.md#optional-offline-address-and-vehicle-model-catalogs)
+- **Correctness:** automated unit/integration tests, concurrency checks, authorization, payment state, photo workflow, Kafka receipts and bounded load tests.
+- **Security:** least-privilege database roles, private networks, loopback exposure, read-only app containers, CSP, image validation, dependency audits, Semgrep, Gitleaks, Trivy and isolated OWASP ZAP.
+- **Delivery:** three GitHub Actions workflows exercise the core, a portable clean build and a security lab. Backup/restore verification is part of the engineering evidence.
 
-### Security, testing and recovery
+The published v1.0.0 passed all three workflows; [current results](https://github.com/Mishkaaass/autogo/actions) are live. These tests are bounded, not a penetration-test certificate, production SLA or complete monitoring clearance. Upstream unfixed findings and optional monitoring risks remain documented.
 
-<div align="center">
-  <a href="docs/media/trust.gif"><img src="docs/media/trust.gif" width="100%" alt="Animated security verification and recovery workflow" /></a>
-</div>
-
-| Control | Implementation |
-| :--- | :--- |
-| Authentication and access | Scrypt, hashed session/reset tokens, role/object authorization and bounded attempts. |
-| Data integrity | Parameterized SQL, database grants, transactions, idempotency and guarded transitions. |
-| Edge and uploads | Private networks, loopback entry, read-only app containers, CSP and validated/re-encoded images. |
-| Delivery and recovery | GitHub Actions, dependency audits, Semgrep, Gitleaks, Trivy, isolated OWASP ZAP, integration tests and restore drill. |
-
-The published v1.0.0 passed all three hosted workflows. Inspect [current Actions results](https://github.com/Mishkaaass/autogo/actions). Bounded tests are not a penetration-test certificate or production clearance. Unfixed upstream findings and optional monitoring risks remain documented.
-
-[Reproduce the tests and review controls →](docs/ENGINEERING-GUIDE.md#security-and-verification) · [Known risks →](docs/RELEASE-CANDIDATE.md) · [Report a vulnerability →](SECURITY.md)
+[Reproduce verification →](docs/ENGINEERING-GUIDE.md#security-and-verification) · [Risk register →](docs/RELEASE-CANDIDATE.md) · [Security policy →](SECURITY.md)
 
 ## Documentation
 
-| Guide | Contents |
+| Guide | Use it to |
 | :--- | :--- |
-| [Local evaluation runbook](docs/RUNBOOK.md) | Linux, macOS, Windows, demo accounts, hands-on scenarios, optional services, backups and troubleshooting. |
-| [Engineering guide](docs/ENGINEERING-GUIDE.md) | System diagram, stack rationale, booking lifecycle, repository map, test evidence and license details. |
-| [Service operations](docs/SERVICE-OPERATIONS.md) | Partner workflow, support and navigation. |
-| [SRE and reliability](docs/SRE-RELIABILITY.md) | Metrics, logs, traces and request investigation. |
-| [Security engineering lab](docs/SECURITY-ENGINEERING-LAB.md) | Isolated tests and reproducible verification. |
-| [Release notes](https://github.com/Mishkaaass/autogo/releases/tag/v1.0.0) | Published snapshot and scope. |
+| [Local evaluation runbook](docs/RUNBOOK.md) | Install on Linux, macOS or Windows; run the full demo, extensions, troubleshooting and backups. |
+| [Engineering guide](docs/ENGINEERING-GUIDE.md) | Read the precise system diagram, trade-offs, repository map and verification commands. |
+| [Service operations](docs/SERVICE-OPERATIONS.md) | Explore partner workflows, support and navigation. |
+| [SRE and reliability](docs/SRE-RELIABILITY.md) | Investigate requests through metrics, logs and traces. |
+| [Security engineering lab](docs/SECURITY-ENGINEERING-LAB.md) | Review reproducible security checks and their scope. |
+| [Release v1.0.0](https://github.com/Mishkaaass/autogo/releases/tag/v1.0.0) | Inspect the published snapshot; main includes later changes. |
 
 ## License
 
-**Source-available for local learning, isolated security research and professional evaluation** under the [AutoGo Proprietary Evaluation License v1.0](LICENSE). Not MIT or an OSI-approved open-source license. Commercial or production use requires prior written authorization. Third-party materials retain their licenses.
+**Source-available for local learning, isolated security research and professional evaluation** under the [AutoGo Proprietary Evaluation License v1.0](LICENSE). Not MIT or OSI-approved open source. Commercial/production use requires prior written authorization. Third-party materials retain their licenses.
 
-[Full license](LICENSE) · [Copyright](COPYRIGHT) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[License](LICENSE) · [Copyright](COPYRIGHT) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ---
 
