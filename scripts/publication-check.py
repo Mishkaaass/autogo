@@ -6,6 +6,7 @@ ROOT=Path(__file__).resolve().parent.parent
 ALLOWED=set([
   ".github/workflows/mobile-build.yml",
   "mobile/README.md",
+  "mobile/start-review.sh",
   "mobile/android/app/build.gradle",
   "mobile/android/app/src/customer/res/drawable/app_icon.xml",
   "mobile/android/app/src/customer/res/values/strings.xml",

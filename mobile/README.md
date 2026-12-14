@@ -13,7 +13,13 @@ The customer entry selects the customer workspace; the partner entry selects the
 
 Install Android Studio / SDK platform 36, build-tools 35.0.0, platform-tools, and JDK 17. The checked Gradle 8.13 distribution is downloaded to a temporary directory. The first build needs internet and disk space; no paid account.
 
-Start a **fresh isolated** AutoGo checkout using the root README (or use an already reviewed server containing the mobile-role update). Do not replace an existing running deployment or its database just to try this. Keep Nginx bound to the host loopback at port 8080.
+Start a **fresh isolated** mobile-enabled checkout. Do not replace an existing running deployment or its database just to try this. After the candidate has passed review, use the dedicated helper from the new checkout:
+
+```bash
+bash mobile/start-review.sh
+```
+
+The helper refuses an existing .env or Compose overrides, generates a unique project name and fresh synthetic database, and binds only host loopback port 18080. Use `DOCKER_SUDO=1` only if authorized Docker access requires it. It does not stop or replace the existing AutoGo project. Alternatively use an already reviewed mobile-enabled server on port 8080.
 
 ```bash
 export ANDROID_HOME="$HOME/Android/Sdk"  # Linux default; adjust to installed SDK
@@ -27,16 +33,16 @@ Connect a trusted Android device via USB, enable USB debugging and authorize you
 
 ```bash
 adb devices
-adb -s SERIAL reverse tcp:8080 tcp:8080
+adb -s SERIAL reverse tcp:8080 tcp:18080
 adb -s SERIAL install mobile/android/app/build/outputs/apk/customer/debug/app-customer-debug.apk
 adb -s SERIAL install mobile/android/app/build/outputs/apk/partner/debug/app-partner-debug.apk
 ```
 
-Open the two apps from the launcher. Each connects only to `http://localhost:8080` on the device, forwarded by ADB to your host. Keep the USB connection, host server and trusted device under your control. No real personal data. No Wi-Fi debug or internet-facing service is required. To remove only the forwarding you added: `adb -s SERIAL reverse --remove tcp:8080`. Turn off USB debugging when finished. The native apps do not expose an arbitrary server URL.
+Open the two apps from the launcher. Each connects only to `http://localhost:8080` on the device, forwarded by ADB to your host's isolated port 18080 (use tcp:8080 as the host destination only for a separate mobile-enabled server already on 8080). Keep the USB connection, host server and trusted device under your control. No real personal data. No Wi-Fi debug or internet-facing service is required. To remove only the forwarding you added: `adb -s SERIAL reverse --remove tcp:8080`. Turn off USB debugging when finished. The native apps do not expose an arbitrary server URL.
 
 ## iOS — macOS and Xcode Simulator
 
-Install Xcode and an iOS Simulator runtime using Apple's developer tools. There is no paid account or provisioning requirement for simulator builds. Linux cannot compile or run the Apple simulator. This candidate deliberately does **not** offer physical iPhone networking: the server remains bound to the Mac loopback. A Mac with the stack running locally (or a separately authorized SSH local tunnel to a trusted development host) is required.
+Install Xcode and an iOS Simulator runtime using Apple's developer tools. There is no paid account or provisioning requirement for simulator builds. Linux cannot compile or run the Apple simulator. This candidate deliberately does **not** offer physical iPhone networking: the server remains bound to the Mac loopback. A Mac with the mobile-enabled stack on port 8080 (or a separately authorized SSH local tunnel to a trusted development host) is required. If the isolated review runs on the Mac on port 18080, use a separate local-only forward to 8080; never bind a forward to a public interface. For a remote Linux development host, an existing trusted SSH connection can forward local 8080 to that host's loopback 18080.
 
 ```bash
 python3 mobile/ios/build-simulator.py
