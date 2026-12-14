@@ -6,7 +6,9 @@
 
 **A real product idea. An end-to-end software platform.**
 
-Book mobile car services, connect with a service partner, follow the visit and receive proof of completion. Behind the experience is a local engineering lab built to explore reliable transactions, event delivery, observability, security and recovery.
+Whether it's a dead battery, a tire replacement or professional detailing, AutoGo connects customers with independent automotive professionals who bring on-demand services directly to their location. Customers can request a service when they need it and track their professional's arrival in real time, while professionals can accept jobs, manage bookings and grow their business.
+
+Behind the marketplace is a local engineering lab built to explore reliable transactions, event delivery, observability, security and recovery.
 
 [![AutoGo CI](https://github.com/Mishkaaass/autogo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/ci.yml)
 [![Security Lab](https://github.com/Mishkaaass/autogo/actions/workflows/security-lab.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/security-lab.yml)
