@@ -10,15 +10,16 @@ const password=process.env.DEMO_PASSWORD;
 const sessions=[],sockets=[];
 let checks=0,lastHttp=0,lastExpected=0;
 if(!process.env.AUTOGO_ISOLATION_PASSWORD||!process.env.AUTOGO_UNAPPROVED_PASSWORD)throw Error('Independent disposable fixture credentials required');
-async function call(path,{cookie,method='GET',body,raw,headers={},expect}={}){
+async function call(path,{cookie,method='GET',body,raw,headers={},expect,direct=false}={}){
  const h={...headers};if(cookie)h.cookie=cookie;
  if(method==='POST'){h['x-autogo-request']='1';h['content-type']=h['content-type']??'application/json';}
- const r=await fetch(base+path,{method,headers:h,body:raw??(body===undefined?undefined:JSON.stringify(body)),redirect:'manual',signal:AbortSignal.timeout(10000)});
+ const r=await fetch((direct?'http://127.0.0.1:3000':base)+path,{method,headers:h,body:raw??(body===undefined?undefined:JSON.stringify(body)),redirect:'manual',signal:AbortSignal.timeout(10000)});
  if(expect!==undefined){lastHttp=r.status;lastExpected=[expect].flat()[0];assert.ok([expect].flat().includes(r.status),`${method} ${path}: status ${r.status}, expected ${expect}`);checks++;}
  const text=await r.text();let data;try{data=JSON.parse(text);}catch{data=null;}
  return {r,data,text};
 }
 const get=(path,cookie,expect)=>call('/api'+path,{cookie,expect});
+const getDirect=(path,cookie,expect)=>call('/api'+path,{cookie,expect,direct:true});
 const post=(path,cookie,body,expect)=>call('/api'+path,{cookie,method:'POST',body,expect});
 async function login(role,credential=password){const {r}=await post('/auth/login',null,{email:role.includes('@')?role:role+'@autogo.test',password:credential},201);const h=r.headers.get('set-cookie');assert.ok(h&&/HttpOnly/i.test(h)&&/SameSite=Strict/i.test(h));const c=h.split(';')[0];sessions.push(c);return c;}
 const report=x=>console.log('PASS '+x);
@@ -40,7 +41,9 @@ async function denyLive(cookie,origin,expected){
  });
 }
 async function deniedSame(path,cookie,method,body,missing){
- const request=method==='GET'?get:((p,c,e)=>post(p,c,body,e));
+ // The edge has one shared photo zone. Exercise repeated ownership checks directly
+ // against the same private API; keep representative edge checks and test its limit separately.
+ const request=method==='GET'?(path.includes('/photos/')?getDirect:get):((p,c,e)=>post(p,c,body,e));
  const a=await request(path,cookie,404);const b=await request(path.replace(/\/orders\/[a-f0-9-]{36}/,'/orders/'+missing),cookie,404);
  assert.deepEqual(a.data,b.data,'Foreign and missing resources must have the same error body');
 }
@@ -210,7 +213,7 @@ try{
  const payment=(await get('/orders/'+id+'/receipt',c,200)).data;assert.equal(payment.order_id,id);assert.equal(payment.amount_cents,q.total_cents);await get('/orders/'+id+'/receipt',p,404);await get('/orders/'+id+'/receipt',p2,404);report('completed photo access limited to participants; authoritative receipt remains customer/admin only');
 
  // Cross-account photo/receipt reads must remain denied even once real fixture bytes exist.
- for(const s of [c2,p2,pendingPartner,a])for(const kind of ['before','after'])await get('/orders/'+id+'/photos/'+kind,s,404);
+ for(const s of [c2,p2,pendingPartner,a])for(const kind of ['before','after'])await getDirect('/orders/'+id+'/photos/'+kind,s,404);
  for(const s of [c2,p2,pendingPartner])await get('/orders/'+id+'/receipt',s,404);
  assert.equal((await get('/orders/'+id+'/receipt',a,200)).data.order_id,id);
  const ownEarnings=(await get('/provider/summary',p,200)).data,otherEarnings=(await get('/provider/summary',p2,200)).data;
@@ -224,7 +227,13 @@ try{
  const fresh=rotated.r.headers.get('set-cookie').split(';')[0];sessions.push(fresh);assert.notEqual(fresh,c2);
  await get('/auth/me',c2,401);assert.deepEqual((await get('/auth/me',fresh,200)).data,originalIdentity);
  await post('/auth/logout',fresh,{},201);await get('/orders',fresh,401);
- report('captured receipt/photo isolation, independent provider earnings, session rotation and logout');
+ report('captured receipt and photo isolation; independent earnings; session rotation and logout');
+ // A finite edge-only probe verifies the actual shared photo rate limit.
+ let photoLimited=false;
+ for(let i=0;i<16;i++){const result=await get('/orders/'+id+'/photos/before',c,[200,429]);if(result.r.status===429){photoLimited=true;break;}}
+ assert.ok(photoLimited,'Expected bounded edge photo rate limit');
+ await getDirect('/orders/'+id+'/photos/before',c,200);
+ report('edge photo rate limit and private API authorization independently verified');
 
  await post('/auth/logout',c,{},201);await get('/orders',c,401);report('session invalidation');
  // Finite test of existing per-account guard via direct internal API to avoid proxy burst from normal tests.
