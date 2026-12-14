@@ -4,6 +4,23 @@ import ast, os, re, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 ALLOWED=set([
+  ".github/workflows/mobile-build.yml",
+  "mobile/README.md",
+  "mobile/android/app/build.gradle",
+  "mobile/android/app/src/customer/res/drawable/app_icon.xml",
+  "mobile/android/app/src/customer/res/values/strings.xml",
+  "mobile/android/app/src/main/AndroidManifest.xml",
+  "mobile/android/app/src/main/java/com/autogo/mobile/MainActivity.java",
+  "mobile/android/app/src/main/res/xml/network_security_config.xml",
+  "mobile/android/app/src/partner/res/drawable/app_icon.xml",
+  "mobile/android/app/src/partner/res/values/strings.xml",
+  "mobile/android/build-local.sh",
+  "mobile/android/build.gradle",
+  "mobile/android/settings.gradle",
+  "mobile/ios/AutoGoApp.swift",
+  "mobile/ios/build-simulator.py",
+  "scripts/test-mobile-role.mjs",
+  "web/src/mobile-role.ts",
   ".github/workflows/ci.yml",
   ".github/workflows/portable-release.yml",
   ".github/workflows/security-lab.yml",

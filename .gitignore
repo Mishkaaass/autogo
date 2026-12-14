@@ -33,3 +33,16 @@ reports/
 
 # Generated public address and vehicle-model catalogs
 /web/public/catalogs/
+
+# Mobile local SDK, build outputs and signing material
+/mobile/android/.gradle/
+/mobile/android/local.properties
+/mobile/android/app/build/
+/mobile/android/build/
+/mobile/ios/build/
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+*.mobileprovision
