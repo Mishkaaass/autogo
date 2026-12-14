@@ -36,7 +36,7 @@ jobs:
       - name: Map privacy and UX policy
         run: |
           python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
-          docker run --rm --network none -v "$PWD:/app:ro" -w /app node:22.23.5-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 node --experimental-strip-types --test scripts/test-edge-policy.mjs scripts/test-flow-policy.mjs scripts/test-service-ops.mjs scripts/test-visit-policy.mjs
+          docker run --rm --network none -v "$PWD:/app:ro" -w /app node:22.23.5-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 node --experimental-strip-types --test scripts/test-edge-policy.mjs scripts/test-flow-policy.mjs scripts/test-service-ops.mjs scripts/test-visit-policy.mjs scripts/test-mobile-role.mjs
           AUTOGO_CI_STEP
       - name: Offline security gate tests
         run: |

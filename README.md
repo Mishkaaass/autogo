@@ -183,6 +183,10 @@ Prometheus includes rules for unavailable scrapes, sustained latency/error spike
 
 [Live operations configuration](monitoring/) · [Alert rules](monitoring/alerts.yml) · [Request investigation guide](docs/SRE-RELIABILITY.md)
 
+## Mobile app build candidates
+
+Two independent installable local-demo shells: **AutoGo Customer** and **AutoGo Partner**, sharing the existing web UI and backend. Android debug APK builds support trusted USB-connected devices or emulators; iOS builds target the macOS Simulator. No store publication, public server, paid account or production claim. See [mobile setup and acceptance checklist](mobile/README.md). Native compilation and device acceptance are separate checks.
+
 ## Quick start
 
 **Run locally. No cloud account, payment account or API key required.** Internet is needed for downloads. Linux x86-64 is the validated baseline; macOS and Windows are compatibility paths.

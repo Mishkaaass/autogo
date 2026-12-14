@@ -1,0 +1,65 @@
+name: Mobile build candidates
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/mobile-build.yml', 'web/src/mobile-role.ts', 'web/src/main.tsx']
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/mobile-build.yml', 'web/src/mobile-role.ts', 'web/src/main.tsx']
+permissions:
+  contents: read
+jobs:
+  android-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify hosted Android SDK and Java
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          test -n "$ANDROID_HOME"
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          test -d "$ANDROID_HOME"
+          AUTOGO_CI_STEP
+      - name: Prepare missing SDK components only
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          if [ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ] || [ ! -d "$ANDROID_HOME/build-tools/35.0.0" ]; then
+            export JAVA_HOME="$JAVA_HOME_21_X64"
+            export PATH="$JAVA_HOME/bin:$PATH"
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;35.0.0"
+          fi
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          AUTOGO_CI_STEP
+      - name: Compile both Android debug candidates
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash mobile/android/build-local.sh
+          AUTOGO_CI_STEP
+      - name: Verify APK outputs
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          test -s mobile/android/app/build/outputs/apk/customer/debug/app-customer-debug.apk
+          test -s mobile/android/app/build/outputs/apk/partner/debug/app-partner-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify mobile/android/app/build/outputs/apk/customer/debug/app-customer-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify mobile/android/app/build/outputs/apk/partner/debug/app-partner-debug.apk
+          AUTOGO_CI_STEP
+  ios-simulator-build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile both iOS simulator candidates
+        run: |
+          python3 scripts/ci-private-run.py <<'AUTOGO_CI_STEP'
+          python3 mobile/ios/build-simulator.py
+          test -s mobile/ios/build/AutoGoCustomer.app/AutoGo
+          test -s mobile/ios/build/AutoGoPartner.app/AutoGo
+          AUTOGO_CI_STEP
