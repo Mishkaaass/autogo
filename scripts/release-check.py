@@ -74,10 +74,12 @@ class Check:
         print('PASS: new project, portable build contexts, isolated volumes and loopback-only browser port',flush=True)
     def verify(self):
         self.validate()
+        print('AUTOGO_TEST_PHASE portable-build',flush=True)
         build=['db','api','web','kafka','event-relay'];
         if self.graph:build.append('osrm')
         self.c(['build',*build],timeout=2400)
         self.activated=True
+        print('AUTOGO_TEST_PHASE portable-db',flush=True)
         self.c(['up','-d','--no-build','--pull','never','--wait','--wait-timeout','180','db'])
         for migration in sorted((ROOT/'db').glob('0[0-9][0-9]-*.sql')):
             if migration.name.startswith(('001-','002-')):continue
@@ -89,10 +91,12 @@ class Check:
         sys.dont_write_bytecode=True
         spec=importlib.util.spec_from_file_location('security_lab_fixture',ROOT/'scripts/security-lab.py')
         lab=importlib.util.module_from_spec(spec);spec.loader.exec_module(lab)
+        print('AUTOGO_TEST_PHASE portable-fixture',flush=True)
         fixture_sql,fixture_runner=lab.isolation_fixtures()
         with tempfile.TemporaryFile() as f:
             f.write(fixture_sql);f.seek(0)
             self.c(['exec','-T','db','psql','-X','-q','-w','-U','autogo_admin','-d','autogo','-v','ON_ERROR_STOP=1'],stdin=f,capture=True,timeout=30)
+        print('AUTOGO_TEST_PHASE portable-api',flush=True)
         with tempfile.TemporaryFile() as f:
             f.write(fixture_runner);f.seek(0)
             self.c(['exec','-T','-e','AUTOGO_TEST_FIXTURES=1','api','node','--input-type=module','-'],stdin=f,timeout=240)
@@ -105,6 +109,7 @@ class Check:
             else:raise RuntimeError('Portable OSRM route probe failed')
             print('PASS: rebuilt OSRM serves existing read-only compatible graph',flush=True)
         else:print('NOT TESTED: OSRM graph absent; optional routing setup required',flush=True)
+        print('AUTOGO_TEST_PHASE portable-kafka',flush=True)
         self.roles();self.c(['up','-d','--no-build','--pull','never','--no-deps','--wait','--wait-timeout','240','kafka'],timeout=300)
         self.c(['run','--rm','--no-deps','--pull','never','event-relay','topics'],timeout=120)
         self.sql('UPDATE kafka_config SET enabled=true')

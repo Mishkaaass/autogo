@@ -70,6 +70,11 @@ def logged(cmd,log,timeout=900,*,input_data=None):
         source={'stdin':subprocess.DEVNULL} if input_data is None else {'input':input_data}
         result=subprocess.run(cmd,cwd=ROOT,stdout=out,stderr=subprocess.STDOUT,timeout=timeout,**source)
     print(('PASS' if result.returncode==0 else 'FAIL')+f': {log.stem} (exit {result.returncode}; private log: {log})',flush=True)
+    if result.returncode and log.name=='api-security.log':
+        with log.open('rb') as f:
+            f.seek(max(0,log.stat().st_size-65536))
+            for line in f.read().decode('utf-8',errors='replace').splitlines():
+                if re.fullmatch(r'AUTOGO_FIXTURE_FAILURE check=[0-9]{1,4} line=[0-9]{1,4} actual=[0-9]{1,3} expected=[0-9]{1,3} kind=(assertion|runtime)',line):print(line,flush=True)
     return result.returncode==0
 
 def gitleaks_scan(common,gle,src,mode,state):
@@ -167,9 +172,11 @@ def run_lab(d,state,*,image_scan=True,active=False,api_only=False,db_candidate=F
         for net in ('storage','application'):
             if scan.check.run(d+['network','inspect','--format','{{.Internal}}',project+'_'+net])!='true':raise RuntimeError('Lab network not internal')
         print('PASS: isolated synthetic stack; no published port or production volume',flush=True)
+        print('AUTOGO_TEST_PHASE lab-fixture',flush=True)
         fixture_sql,fixture_runner=isolation_fixtures()
         with (state/'fixture-provision.log').open('wb') as out:
             subprocess.run(compose+['exec','-T','db','psql','-X','-q','-w','-U','autogo_admin','-d','autogo','-v','ON_ERROR_STOP=1'],cwd=ROOT,input=fixture_sql,stdout=out,stderr=subprocess.STDOUT,check=True,timeout=30)
+        print('AUTOGO_TEST_PHASE lab-api',flush=True)
         status.append(logged(compose+['exec','-T','api','node','--input-type=module','-'],state/'api-security.log',timeout=240,input_data=fixture_runner))
         if status[-1]:print((state/'api-security.log').read_text(),flush=True)
         if api_only:

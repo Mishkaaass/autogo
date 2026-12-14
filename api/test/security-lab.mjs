@@ -8,13 +8,13 @@ if(process.env.AUTOGO_TEST_FIXTURES!=='1'||process.env.DEMO_MODE!=='true'||!proc
 const base='http://web:8080';
 const password=process.env.DEMO_PASSWORD;
 const sessions=[],sockets=[];
-let checks=0;
+let checks=0,lastHttp=0,lastExpected=0;
 if(!process.env.AUTOGO_ISOLATION_PASSWORD||!process.env.AUTOGO_UNAPPROVED_PASSWORD)throw Error('Independent disposable fixture credentials required');
 async function call(path,{cookie,method='GET',body,raw,headers={},expect}={}){
  const h={...headers};if(cookie)h.cookie=cookie;
  if(method==='POST'){h['x-autogo-request']='1';h['content-type']=h['content-type']??'application/json';}
  const r=await fetch(base+path,{method,headers:h,body:raw??(body===undefined?undefined:JSON.stringify(body)),redirect:'manual',signal:AbortSignal.timeout(10000)});
- if(expect!==undefined){assert.ok([expect].flat().includes(r.status),`${method} ${path}: status ${r.status}, expected ${expect}`);checks++;}
+ if(expect!==undefined){lastHttp=r.status;lastExpected=[expect].flat()[0];assert.ok([expect].flat().includes(r.status),`${method} ${path}: status ${r.status}, expected ${expect}`);checks++;}
  const text=await r.text();let data;try{data=JSON.parse(text);}catch{data=null;}
  return {r,data,text};
 }
@@ -233,4 +233,9 @@ try{
  assert.ok(limited);report('bounded per-account authentication rate limit');
  const met=await fetch('http://127.0.0.1:9464/metrics',{signal:AbortSignal.timeout(5000)});assert.ok(met.ok);assert.match(await met.text(),/autogo_security_http_outcomes_total\{code="403"\} [1-9]\d*/);report('real security rejection metrics');
  console.log('PASS authorization/security HTTP and handshake status assertions: '+checks);
+}catch(error){
+ // Safe numeric diagnostics only. Never emit a cookie, fixture contents, or exception text.
+ const line=Array.from(String(error?.stack||'').matchAll(/security-lab\.mjs:(\d+):\d+/g)).map(m=>Number(m[1])).filter(n=>n>0&&n<1000).slice(-1)[0]||0;
+ console.error(`AUTOGO_FIXTURE_FAILURE check=${checks} line=${line} actual=${lastHttp} expected=${lastExpected} kind=${error?.code==='ERR_ASSERTION'?'assertion':'runtime'}`);
+ process.exitCode=1;
 }finally{for(const ws of sockets)ws.terminate();for(const cookie of sessions)try{await post('/auth/logout',cookie,{},[201,429]);}catch{/* isolated volumes discarded */}}

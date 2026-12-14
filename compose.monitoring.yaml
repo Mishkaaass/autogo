@@ -1,7 +1,9 @@
 # Optional local monitoring. No cloud account, no public listeners.
 services:
   prometheus:
-    image: prom/prometheus@sha256:52bcbb98f90564414aa77838e40483d745c10c4311a792dc5ad906d47f19fe5b
+    # Official 3.17.0 distroless, reviewed linux/amd64 manifest.
+    image: prom/prometheus@sha256:cc27bd40a811a539a63172b72dfe244b1c20a61ef64636d15c237b0e680e03b9
+    platform: linux/amd64
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus

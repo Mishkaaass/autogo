@@ -347,7 +347,7 @@ A successful demo is only the beginning. The real engineering questions appear w
 - **Security:** least-privilege database roles, private networks, loopback exposure, read-only app containers, CSP, image validation, dependency audits, Semgrep, Gitleaks, Trivy and isolated OWASP ZAP.
 - **Delivery:** three GitHub Actions workflows exercise the core, a portable clean build and a security lab. Backup/restore verification is part of the engineering evidence.
 
-The published v1.0.0 passed all three workflows; [current results](https://github.com/Mishkaaass/autogo/actions) are live. These tests are bounded, not a penetration-test certificate, production SLA or complete monitoring clearance. Upstream unfixed findings and optional monitoring risks remain documented.
+The published v1.1.0 passed all three workflows; [current results](https://github.com/Mishkaaass/autogo/actions) are live. These tests are bounded, not a penetration-test certificate, production SLA or complete monitoring clearance. Upstream unfixed findings and optional monitoring risks remain documented.
 
 [Reproduce verification →](docs/ENGINEERING-GUIDE.md#security-and-verification) · [Risk register →](docs/RELEASE-CANDIDATE.md) · [Security policy →](SECURITY.md)
 
