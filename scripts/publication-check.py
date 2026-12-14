@@ -117,6 +117,8 @@ ALLOWED=set([
   "docs/PUBLICATION-SECURITY.md",
   "docs/RELEASE-CANDIDATE.md",
   "docs/ROADMAP.md",
+  "docs/RUNBOOK.md",
+  "docs/ENGINEERING-GUIDE.md",
   "docs/SECURITY-ENGINEERING-LAB.md",
   "docs/SECURITY-RECOVERY.md",
   "docs/SECURITY-VERIFICATION.md",
