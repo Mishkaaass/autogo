@@ -13,6 +13,53 @@ Book mobile car services, connect with a service partner, follow the visit and r
 [![Portable release](https://github.com/Mishkaaass/autogo/actions/workflows/portable-release.yml/badge.svg?branch=main)](https://github.com/Mishkaaass/autogo/actions/workflows/portable-release.yml)
 [![Release](https://img.shields.io/github/v/release/Mishkaaass/autogo?style=flat-square&color=14775f)](https://github.com/Mishkaaass/autogo/releases/latest)
 
+<!-- Technology stack badges: static technology labels, not security or deployment claims. -->
+<sub><strong>Application & data</strong></sub>
+
+[![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)](web/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](web/)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)](web/)
+[![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=flat&logo=pwa&logoColor=white)](web/)
+[![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white)](api/)
+[![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white)](api/)
+[![Express](https://img.shields.io/badge/Express-414141?style=flat&logo=express&logoColor=white)](api/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)](db/)
+[![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)](events/)
+[![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-231F20?style=flat&logo=apachekafka&logoColor=white)](events/)
+[![WebSockets](https://img.shields.io/badge/WebSockets-4054B2?style=flat&labelColor=4054B2)](api/src/live.ts)
+
+<sub><strong>Maps & observability</strong></sub>
+
+[![MapLibre](https://img.shields.io/badge/MapLibre-396CB2?style=flat&logo=maplibre&logoColor=white)](web/src/map.tsx)
+[![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-7EBC6F?style=flat&logo=openstreetmap&logoColor=black)](compose.routing.yaml)
+[![OSRM](https://img.shields.io/badge/OSRM-2166AC?style=flat&labelColor=2166AC)](compose.private-routing.yaml)
+[![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)](monitoring/)
+[![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)](monitoring/grafana/)
+[![Loki](https://img.shields.io/badge/Loki-F5A623?style=flat&labelColor=F5A623)](monitoring/sre/loki.yml)
+[![Tempo](https://img.shields.io/badge/Tempo-6741A5?style=flat&labelColor=6741A5)](monitoring/sre/tempo.yml)
+
+<sub><strong>Infrastructure & delivery</strong></sub>
+
+[![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)](compose.yaml)
+[![Docker Compose](https://img.shields.io/badge/Docker%20Compose-0077C5?style=flat&logo=docker&logoColor=white)](compose.yaml)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat&logo=linux&logoColor=black)](#quick-start)
+[![Bash](https://img.shields.io/badge/Bash-4EAA25?style=flat&logo=gnubash&logoColor=white)](scripts/)
+[![Git](https://img.shields.io/badge/Git-F05032?style=flat&logo=git&logoColor=white)](.github/)
+[![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)](.github/workflows/)
+[![Terraform](https://img.shields.io/badge/Terraform-844FBA?style=flat&logo=terraform&logoColor=white)](infra/aws/)
+[![AWS IaC lab](https://img.shields.io/badge/AWS%20IaC%20lab-FF9900?style=flat&labelColor=FF9900)](infra/aws/)
+
+<sub><strong>Security & verification</strong></sub>
+
+[![Semgrep](https://img.shields.io/badge/Semgrep-009B86?style=flat&logo=semgrep&logoColor=white)](security/semgrep.yml)
+[![Gitleaks](https://img.shields.io/badge/Gitleaks-D64B4B?style=flat&labelColor=D64B4B)](scripts/security-lab.py)
+[![Trivy](https://img.shields.io/badge/Trivy-1904DA?style=flat&labelColor=1904DA)](scripts/security-scan.py)
+[![OWASP ZAP](https://img.shields.io/badge/OWASP%20ZAP-00549E?style=flat&logo=owasp&logoColor=white)](security/zap-rules.conf)
+[![npm audit](https://img.shields.io/badge/npm%20audit-CB3837?style=flat&logo=npm&logoColor=white)](.github/workflows/ci.yml)
+[![Node.js Test](https://img.shields.io/badge/Node.js%20Test-3C873A?style=flat&logo=nodedotjs&logoColor=white)](api/test/)
+
+<sub>Optional local extensions: Kafka, routing and observability · AWS infrastructure lab uses mock-provider tests; no cloud deployment.</sub>
+
 <a href="docs/media/drive.gif"><img src="docs/media/drive.gif" width="660" alt="Animated AutoGo walkthrough: choose a service, book, match, track and complete" /></a>
 
 *Illustrated product walkthrough · [Open animation](docs/media/drive.gif)*
