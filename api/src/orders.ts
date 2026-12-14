@@ -71,7 +71,7 @@ export class Orders {
       return {...o,demo_eligible,demo_path:frame.path,demo_route:frame.route,demo_distance_m:frame.distance_m,demo_eta_seconds:Math.max(0,Math.ceil((start+DRIVE_SECONDS*1000-Date.now())/1000))};
     });
   }
-  async available(u:User){if(u.role!=='provider') throw new ForbiddenException();const allowed=(await this.db.query<{approved:boolean}>('SELECT approved FROM partner_profiles WHERE user_id=$1',[u.id])).rows[0];if(!allowed?.approved)return [];return (await this.db.query(`SELECT o.id,o.service_id,${cartFields},o.status,o.price_cents,o.area,o.public_street,o.vehicle_type,o.vehicle_make,o.offer_address,o.created_at,o.scheduled_at,CASE WHEN o.pin_confirmed AND o.offer_address IS NOT NULL AND (o.offer_pin_shared OR ($1::boolean AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test'))) THEN o.lat ELSE ${coarse('lat')} END AS preview_lat,CASE WHEN o.pin_confirmed AND o.offer_address IS NOT NULL AND (o.offer_pin_shared OR ($1::boolean AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test'))) THEN o.lng ELSE ${coarse('lng')} END AS preview_lng,(o.pin_confirmed AND o.offer_address IS NOT NULL AND (o.offer_pin_shared OR ($1::boolean AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test')))) AS preview_pin_confirmed,(o.price_cents-p.fee_cents) AS provider_net_cents,($1::boolean AND o.scheduled_at IS NULL AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test')) AS demo_eligible FROM orders o JOIN payments p ON p.order_id=o.id JOIN services s ON s.id=o.service_id WHERE o.status='requested' ORDER BY o.created_at LIMIT 100`,[process.env.DEMO_MODE==='true'&&seedPartner(u.email)])).rows;}
+  async available(u:User){if(u.role!=='provider') throw new ForbiddenException();const allowed=(await this.db.query<{approved:boolean}>('SELECT approved FROM partner_profiles WHERE user_id=$1',[u.id])).rows[0];if(!allowed?.approved)return [];return (await this.db.query(`SELECT o.id,o.service_id,${cartFields},o.status,o.price_cents,o.area,o.public_street,o.vehicle_type,o.vehicle_make,o.offer_address,o.created_at,o.scheduled_at,CASE WHEN o.pin_confirmed AND o.offer_address IS NOT NULL AND o.offer_pin_shared THEN o.lat ELSE ${coarse('lat')} END AS preview_lat,CASE WHEN o.pin_confirmed AND o.offer_address IS NOT NULL AND o.offer_pin_shared THEN o.lng ELSE ${coarse('lng')} END AS preview_lng,(o.pin_confirmed AND o.offer_address IS NOT NULL AND o.offer_pin_shared) AS preview_pin_confirmed,(o.price_cents-p.fee_cents) AS provider_net_cents,($1::boolean AND o.scheduled_at IS NULL AND EXISTS(SELECT 1 FROM users dc WHERE dc.id=o.customer_id AND dc.email='customer@autogo.test')) AS demo_eligible FROM orders o JOIN payments p ON p.order_id=o.id JOIN services s ON s.id=o.service_id WHERE o.status='requested' ORDER BY o.created_at LIMIT 100`,[process.env.DEMO_MODE==='true'&&seedPartner(u.email)])).rows;}
   private parseCart(raw:unknown,code:unknown){try{return {ids:cartIds(raw),code:couponCode(code)};}catch(e){throw new BadRequestException((e as Error).message);}}
   private async price(c:PoolClient,ids:string[],code:string|null){
     const {rows}=await c.query<Line&{percent_off:number|null}>(`SELECT id AS service_id,name,price_cents,duration_minutes,(SELECT percent_off FROM coupons WHERE code=$2 AND active AND (expires_at IS NULL OR expires_at>now())) AS percent_off FROM services WHERE id=ANY($1::text[]) AND active ORDER BY id`,[ids,code]);
@@ -154,10 +154,15 @@ export class Orders {
     const demo=b.demo===true;
     if(typeof target!=='string'||!['accepted','en_route','in_service','completed','cancelled'].includes(target))throw new BadRequestException('Unknown transition');
     try{const result=await this.db.tx(async c=>{
+      // Approval is checked before looking up an offer, and rechecked under lock below.
+      if(u.role==='provider'&&target==='accepted'){
+        const approval=(await c.query<{approved:boolean}>('SELECT approved FROM partner_profiles WHERE user_id=$1',[u.id])).rows[0];
+        if(!approval?.approved)throw new ForbiddenException('Partner approval required');
+      }
       const o=await lock(c,id);
-      // Return not found instead of exposing a different customer's order existence.
+      // A foreign booking and a nonexistent booking must be indistinguishable.
       if(u.role==='customer'&&o.customer_id!==u.id)throw new NotFoundException();
-      if(u.role==='provider'&&o.provider_id!==u.id&&o.status!=='requested'&&target!=='accepted')throw new NotFoundException();
+      if(u.role==='provider'&&o.provider_id!==u.id&&!(o.status==='requested'&&target==='accepted'))throw new NotFoundException();
       const futureCancellation=target==='cancelled'&&u.role==='customer'&&o.customer_id===u.id&&o.status==='accepted'&&o.scheduled_at!==null&&o.scheduled_at.getTime()>Date.now()+30*60000;
       if(!futureCancellation)enforce(canTransition(o,u,target as Status));
       if(o.demo_started_at&&o.status==='en_route'&&target==='in_service')throw new ConflictException('Demo drive is still running. Arrival is automatic.');

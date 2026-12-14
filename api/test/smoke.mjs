@@ -27,7 +27,7 @@ await post('/orders',customer,{...req,address:'Different address'},409);
 const pending=(await get('/orders/available',p1)).data.find(o=>o.id===id);assert.ok(pending);assert.ok(!('address' in pending)&&!('lat' in pending)&&!('customer_id' in pending));assert.equal(pending.price_cents,price);assert.equal(pending.preview_lat,32.08);assert.ok(!('lng' in pending));assert.equal(pending.provider_net_cents,price-Math.round(price*.15));assert.equal((await get('/orders',customer)).data.find(o=>o.id===id).payment_status,'authorized');assert.equal((await get('/orders',admin)).data.find(o=>o.id===id).address,null);report('idempotent booking, trusted price, address privacy');
 // Compare concurrent accept responses directly, without guessing which provider wins.
 const attempts=await Promise.all([p1,p2].map(cookie=>fetch(`${base}/orders/${id}/status`,{method:'POST',headers:{cookie,'content-type':'application/json','x-autogo-request':'1'},body:JSON.stringify({status:'accepted'})})));
-assert.deepEqual(attempts.map(r=>r.status).sort(),[201,409]);const winner=attempts[0].status===201?p1:p2,loser=winner===p1?p2:p1;report('concurrent acceptance has exactly one winner');
+assert.deepEqual(attempts.map(r=>r.status).sort(),[201,404]);const winner=attempts[0].status===201?p1:p2,loser=winner===p1?p2:p1;report('concurrent acceptance has exactly one winner');
 const second=(await post('/orders',customer,{...req,request_key:randomUUID()})).data.id;
 await post(`/orders/${second}/status`,winner,{status:'accepted'},409);
 await post(`/orders/${id}/status`,winner,{status:'completed'},409);await post(`/orders/${id}/status`,customer,{status:'cancelled'},409);

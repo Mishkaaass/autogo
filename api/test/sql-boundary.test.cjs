@@ -1,7 +1,7 @@
 // Regression tripwire, not a taint analyzer: review any new query construction.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),crypto=require('node:crypto');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
-const reviewed=new Set(["db.ts:4ec7c53222c8a758c722e2111541035ce700d5ae7bd0898c5f1b1a743e6450fd", "orders.ts:b5ae04ae91f37b9291849a281a8a95e2bed44825a1a06c67e839fa436d73db19", "orders.ts:f976bfa7c85333736ec6d5828a0a424c342c9c5a27e994b0b5fef5cac3d82343"]);
+const reviewed=new Set(["db.ts:4ec7c53222c8a758c722e2111541035ce700d5ae7bd0898c5f1b1a743e6450fd", "orders.ts:b5ae04ae91f37b9291849a281a8a95e2bed44825a1a06c67e839fa436d73db19", "orders.ts:b1caf998e607c9b3193faa3a25a9aa24f23fcf63a7c3cda842daa76b0c2895aa"]);
 // Orders templates use fixed projection fragments, fixed column names and a role-selected predicate. Inputs are bound parameters.
 const fragments={
   "exact": "30d79c7dd47c81f6901f809031b2cefadd949878cb8d517921c49fc1cc20d073",
