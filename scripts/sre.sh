@@ -104,7 +104,7 @@ for i in {1..45}; do
 done
 [[ "$ready" == 1 ]] || { if [[ "$security" == 1 ]]; then restore_tags; fi; echo 'Loki or Tempo not ready; running API unchanged.' >&2; "${new[@]}" logs --tail 30 loki tempo; exit 1; }
 printf '\n===== Validate monitoring rules =====\n'
-if ! "${new[@]}" run --rm --no-deps --pull never --entrypoint /usr/bin/promtool prometheus check config /etc/prometheus/prometheus.yml; then
+if ! "${new[@]}" run --rm --no-deps --pull never --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml; then
  if [[ "$security" == 1 ]]; then restore_tags; fi; exit 1
 fi
 if ! "${new[@]}" up -d --no-build --pull never --no-deps --force-recreate prometheus grafana; then
