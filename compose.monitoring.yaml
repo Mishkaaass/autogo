@@ -1,8 +1,9 @@
 # Optional local monitoring. No cloud account, no public listeners.
 services:
   prometheus:
-    # Official 3.17.0 distroless, reviewed linux/amd64 manifest.
-    image: prom/prometheus@sha256:cc27bd40a811a539a63172b72dfe244b1c20a61ef64636d15c237b0e680e03b9
+    # Official main-distroless candidate (linux/amd64); CI checks exact manifest, config and vulnerabilities.
+    # Registry provenance: https://hub.docker.com/layers/prom/prometheus/main-distroless/images/sha256-b4e9f36446da94266380b90481adeae00d84826a3da3e4f78e0815c3bfaa62f3
+    image: prom/prometheus@sha256:b4e9f36446da94266380b90481adeae00d84826a3da3e4f78e0815c3bfaa62f3
     platform: linux/amd64
     command:
       - --config.file=/etc/prometheus/prometheus.yml

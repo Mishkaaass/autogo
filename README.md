@@ -195,8 +195,10 @@ Two independent installable local-demo shells: **AutoGo Customer** and **AutoGo 
 
 Click your operating system to expand the complete setup instructions. Choose only one path.
 
+#### Linux
+
 <details>
-<summary><strong>🐧 Linux — Ubuntu / Debian (recommended)</strong></summary>
+<summary><strong>🐧 Ubuntu / Debian — full local Docker experience (recommended)</strong></summary>
 
 Install Docker Engine and the Compose plugin using the [official Docker Engine instructions](https://docs.docker.com/engine/install/). Start the daemon if needed and install the host tools:
 
@@ -219,8 +221,10 @@ Otherwise leave `DOCKER_SUDO` unset. Do not run the entire project as root or we
 
 </details>
 
+#### macOS
+
 <details>
-<summary><strong>🍎 macOS — Intel / Apple Silicon</strong></summary>
+<summary><strong>🍎 Intel / Apple Silicon — Docker Desktop or Linux VM</strong></summary>
 
 1. Install [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/) and open it until the engine is running. Install [Homebrew](https://brew.sh/) if you do not already have it.
 2. In Terminal, install the GNU compatibility tools (the launch scripts use GNU `timeout`):
@@ -243,6 +247,8 @@ export DOCKER_DEFAULT_PLATFORM=linux/amd64
 The native macOS and ARM64 paths are not release-tested. Image compatibility, GNU/Linux-only utilities and Unix socket paths can differ. Use a Linux x86-64 VM for the full routing/security lab or if the core build cannot resolve its pinned images (x86-64 emulation on Apple Silicon can be slower).
 
 </details>
+
+#### Windows
 
 <details>
 <summary><strong>🪟 Windows 10 / 11 — WSL 2 + Docker Desktop</strong></summary>
