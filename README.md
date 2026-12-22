@@ -30,6 +30,13 @@ Behind the marketplace is a local engineering lab built to explore reliable tran
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-231F20?style=flat&logo=apachekafka&logoColor=white)](events/)
 [![WebSockets](https://img.shields.io/badge/WebSockets-4054B2?style=flat&labelColor=4054B2)](api/src/live.ts)
 
+<sub><strong>Mobile review apps</strong></sub>
+
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat&logo=android&logoColor=white)](mobile/android/)
+[![Java](https://img.shields.io/badge/Java-E76F00?style=flat)](mobile/android/app/src/main/java/)
+[![iOS](https://img.shields.io/badge/iOS-24292F?style=flat&logo=apple&logoColor=white)](mobile/ios/)
+[![Swift](https://img.shields.io/badge/Swift-F05138?style=flat&logo=swift&logoColor=white)](mobile/ios/AutoGoApp.swift)
+
 <sub><strong>Maps & observability</strong></sub>
 
 [![MapLibre](https://img.shields.io/badge/MapLibre-396CB2?style=flat&logo=maplibre&logoColor=white)](web/src/map.tsx)
